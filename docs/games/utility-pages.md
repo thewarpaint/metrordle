@@ -44,7 +44,13 @@
   Metro Crush's own reveal screen - see `shared.css`) above the
   per-game boards: unique aliases across every game that day, and
   total leaderboard entries across every game that day (every
-  submitted result, not deduped by alias).
+  submitted result, not deduped by alias). One board is **monthly**, not
+  daily: Sopa de metros (`monthly: true` in the page's `GAMES` array) keys
+  its leaderboard by the shown date's `YYYY-MM`, titles itself by month
+  name instead of a `#N` puzzle number, shows each solver's **solve date**
+  (earliest first) in place of a score, and is left out of the two
+  day-tally tiles (`excludeFromStats`) since its entries span the whole
+  month, not the shown day.
 
 - **`/design/`** - a visual-language reference (not linked from any
   game's nav, `noindex`, same as `/tablero/`): side-by-side examples of

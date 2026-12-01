@@ -57,6 +57,11 @@ const SAMPLE_DATA = {
   'clasificador-leaderboard': [
     { id: 'valeria', alias: 'Valeria', score: 23, hardMode: true, streak: 3 },
   ],
+  // Monthly board: ranked by solve time (submittedAt, ms), no score field.
+  'sopa-de-metros-leaderboard': [
+    { id: 'lupita', alias: 'Lupita', submittedAt: Date.UTC(2026, 11, 1, 8, 0) },
+    { id: 'memo', alias: 'Memo', submittedAt: Date.UTC(2026, 11, 2, 9, 30) },
+  ],
 };
 
 async function stubLeaderboardData(page, dataByCollection) {
@@ -200,17 +205,20 @@ async function main() {
       assert.strictEqual(await metrordleRows.nth(2).locator('.leaderboard__alias-name').textContent(), 'Carla');
       assert.strictEqual(await metrordleRows.nth(2).locator('.leaderboard__score-number').textContent(), '-', 'a lost entry should show "-", not a number');
 
-      // Laberinto: "stations-transfers" single cell. No streak field on
-      // this one entry at all (predates the feature) - same nothing-
-      // shown outcome as Eduardo's streak: 1 above.
+      // Laberinto: "stations±transfers" single cell. The board renders at
+      // the real "today", which is past the sum-scoring cutover
+      // (2026-10-23), so the separator is "+" ("9+1"). No streak field on
+      // this one entry at all (predates the feature) - same nothing-shown
+      // outcome as Eduardo's streak: 1 above.
       const laberintoScore = await page.$eval('#laberinto-list .leaderboard__score--plain', (el) => el.textContent);
-      assert.strictEqual(laberintoScore, '9-1');
+      assert.strictEqual(laberintoScore, '9+1');
       const laberintoStreak = await page.$eval('#laberinto-list .leaderboard__streak', (el) => el.textContent);
       assert.strictEqual(laberintoStreak, '', 'a missing streak field should show nothing, not "undefined" or an error');
 
-      // Memoria: plain score number. streak: 0 (a real, valid value -
-      // Memoria submits on a loss too) is still not > 1, so nothing shows.
-      const memoriaScore = await page.$eval('#memoria-list .leaderboard__score--plain', (el) => el.textContent);
+      // Memoria: badge + fixed-width score number (same two-slot layout as
+      // Metrordle's). streak: 0 (a real, valid value - Memoria submits on a
+      // loss too) is still not > 1, so nothing shows.
+      const memoriaScore = await page.$eval('#memoria-list .leaderboard__score-number', (el) => el.textContent);
       assert.strictEqual(memoriaScore, '7');
       const memoriaStreak = await page.$eval('#memoria-list .leaderboard__streak', (el) => el.textContent);
       assert.strictEqual(memoriaStreak, '', 'a streak of 0 should show nothing');
@@ -319,12 +327,46 @@ async function main() {
       await page.waitForTimeout(400);
 
       assert.strictEqual(await page.locator('#memoria-record').isVisible(), true, 'Memoria has a real record - should show');
-      assert.strictEqual(await page.locator('#memoria-record').textContent(), '🏆 Récord: 39 por 🐱 · #30 · 20 sep 2026');
+      assert.strictEqual(await page.locator('#memoria-record').textContent(), '🏆 39 por 🐱 · #30 · 20 sep 2026');
 
       assert.strictEqual(await page.locator('#metrocrush-record').isVisible(), false, 'no Metro Crush record yet - should stay hidden, not show "undefined"');
 
       assert.strictEqual(await page.locator('#clasificador-record').isVisible(), true, 'Clasificador has a real record - should show');
-      assert.strictEqual(await page.locator('#clasificador-record').textContent(), '🏆 Récord: 59 por Tío Leo · #1 · 10 oct 2026');
+      assert.strictEqual(await page.locator('#clasificador-record').textContent(), '🏆 59 por Tío Leo · #1 · 10 oct 2026');
+
+      assert.strictEqual(errors.length, 0, 'expected no page errors: ' + JSON.stringify(errors));
+    } finally {
+      await context.close();
+    }
+  });
+
+  test('renders the monthly Sopa de metros board: solve-date cells (no score), a month-name title, and kept out of the day tallies', async () => {
+    const context = await browser.newContext({ viewport: { width: 420, height: 900 } });
+    const page = await context.newPage();
+    const errors = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    try {
+      await stubLeaderboardData(page, SAMPLE_DATA);
+      await page.goto(server.baseUrl + '/tablero/', { waitUntil: 'networkidle' });
+      await page.waitForTimeout(400);
+
+      const rows = page.locator('#sopa-de-metros-list .leaderboard__row');
+      assert.strictEqual(await rows.count(), 2, 'both monthly solvers render');
+      assert.strictEqual(await rows.nth(0).locator('.leaderboard__alias-name').textContent(), 'Lupita');
+      // Solve date, not a score: a plain cell with text, and no numeric score.
+      const dateCell = await rows.nth(0).locator('.leaderboard__score--plain').textContent();
+      assert.ok(dateCell && dateCell.trim().length > 0, 'the solve date renders in the score column, got: ' + JSON.stringify(dateCell));
+      assert.strictEqual(await rows.nth(0).locator('.leaderboard__score-number').count(), 0, 'no numeric score column for a monthly board');
+      // No streak concept for Sopa - the badge slot stays empty.
+      assert.strictEqual(await rows.nth(0).locator('.leaderboard__streak').textContent(), '', 'no streak badge for Sopa');
+
+      // The title shows a month name, not a "#N" puzzle number.
+      const num = await page.locator('#sopa-de-metros-num').textContent();
+      assert.ok(num && num.charAt(0) !== '#' && num.trim().length > 0, 'the title shows a month name, not #N, got: ' + JSON.stringify(num));
+
+      // Still 8/8: a monthly board must not inflate the single-day tallies.
+      assert.strictEqual(await page.locator('#admin-stat-users').textContent(), '8', 'Sopa de metros is excluded from the day tally');
+      assert.strictEqual(await page.locator('#admin-stat-games').textContent(), '8');
 
       assert.strictEqual(errors.length, 0, 'expected no page errors: ' + JSON.stringify(errors));
     } finally {

@@ -229,6 +229,15 @@
           <ol class="leaderboard__list" id="copo-de-nieve-list"></ol>
           <p class="leaderboard__status" id="copo-de-nieve-status" hidden></p>
         </div>
+
+        <div class="sign admin-board" id="sopa-de-metros-board">
+          <div class="admin-board__head">
+            <h2 class="admin-board__title"><a id="sopa-de-metros-link">Sopa de metros <span id="sopa-de-metros-num"></span></a></h2>
+            <p class="admin-board__dek">Primeros en resolver el reto del mes</p>
+          </div>
+          <ol class="leaderboard__list" id="sopa-de-metros-list"></ol>
+          <p class="leaderboard__status" id="sopa-de-metros-status" hidden></p>
+        </div>
       </div>
 
       <p class="credit"></p>
@@ -250,6 +259,14 @@
         // entry anyway, to count distinct aliases across the whole day
         // rather than just whoever made each game's own top slice.
         var FETCH_LIMIT = 1000;
+
+        var MONTH_NAMES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+
+        // Sopa de metros ranks by *when* a player solved the month, shown as a
+        // short day + month instead of a score (submittedAt is returned in ms).
+        function formatSolveDate(ms) {
+          return new Date(ms).toLocaleDateString('es-MX', { day: 'numeric', month: 'short' });
+        }
 
         // One entry per game's own leaderboard - collection/startDateKey/
         // orderBySpecs/href all copied from that game's own <script> block,
@@ -466,6 +483,26 @@
               return score;
             },
           },
+          {
+            key: 'sopa-de-metros',
+            collection: 'sopa-de-metros-leaderboard',
+            // Monthly, not daily: the leaderboard is keyed by 'YYYY-MM' and
+            // ranked by when each player first solved that month's challenge
+            // (earliest tops it), with no score. Kept out of the day's
+            // Jugadores/Juegos tallies since its entries span the whole month,
+            // not the shown date (see renderStats()).
+            monthly: true,
+            excludeFromStats: true,
+            orderBySpecs: [['submittedAt', 'asc']],
+            href: '/sopa-de-metros/',
+            emptyText: 'Todavía nadie ha resuelto el reto de este mes.',
+            scoreCell: function (entry) {
+              var score = document.createElement('span');
+              score.className = 'leaderboard__score--plain';
+              score.textContent = formatSolveDate(entry.submittedAt);
+              return score;
+            },
+          },
         ];
 
         var els = {};
@@ -542,7 +579,10 @@
         function renderStats(allEntries) {
           var uniqueIds = {};
           var totalGames = 0;
-          allEntries.forEach(function (entries) {
+          // allEntries is in GAMES order (Promise.all preserves it), so skip
+          // the monthly boards that don't belong in a single day's tally.
+          allEntries.forEach(function (entries, i) {
+            if (GAMES[i].excludeFromStats) return;
             totalGames += entries.length;
             entries.forEach(function (entry) { uniqueIds[entry.id] = true; });
           });
@@ -553,8 +593,16 @@
 
         function renderGame(game, dateKey, token) {
           var gameEls = els[game.key];
-          var gameNumber = MetroShared.getGameNumberForDateKey(dateKey, game.startDateKey);
-          gameEls.num.textContent = gameNumber >= 1 ? '#' + gameNumber : '';
+          // Monthly games (Sopa de metros) key their leaderboard by 'YYYY-MM'
+          // and title themselves by month name; daily ones key by dateKey and
+          // title by puzzle number.
+          var periodKey = game.monthly ? dateKey.slice(0, 7) : dateKey;
+          if (game.monthly) {
+            gameEls.num.textContent = MONTH_NAMES[+periodKey.slice(5, 7) - 1] || '';
+          } else {
+            var gameNumber = MetroShared.getGameNumberForDateKey(dateKey, game.startDateKey);
+            gameEls.num.textContent = gameNumber >= 1 ? '#' + gameNumber : '';
+          }
           // The title links to the game itself; under ?debug=true it
           // deep-links to the shown date instead.
           gameEls.link.href = game.href + (MetroShared.isDebugMode() ? '?debug=true&date=' + dateKey : '');
@@ -567,7 +615,7 @@
           var orderBySpecs = typeof game.orderBySpecs === 'function' ? game.orderBySpecs(dateKey) : game.orderBySpecs;
           var extraFields = typeof game.extraFields === 'function' ? game.extraFields(dateKey) : (game.extraFields || []);
 
-          return MetroShared.getTopLeaderboardScores(game.collection, dateKey, FETCH_LIMIT, orderBySpecs, { extraFields: extraFields })
+          return MetroShared.getTopLeaderboardScores(game.collection, periodKey, FETCH_LIMIT, orderBySpecs, { extraFields: extraFields })
             .then(function (entries) {
               // A newer date change (or an unreachable Firebase, which
               // getTopLeaderboardScores() already resolves to [] rather
@@ -576,7 +624,7 @@
               if (token !== renderToken) return [];
 
               if (entries.length === 0) {
-                gameEls.status.textContent = 'Sin resultados para esta fecha.';
+                gameEls.status.textContent = game.emptyText || 'Sin resultados para esta fecha.';
                 gameEls.status.hidden = false;
                 return entries;
               }

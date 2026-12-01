@@ -51,9 +51,8 @@ end and muted (`.game-promo__card--played`) but still enabled - see the
 `/juegos/` bullet above. The two surfaces are driven by each game's
 `display` map in `GAMES`: `display.index` gates the `/juegos/` card and
 `display.suggestions` gates the daily rotation, so a game can show on one
-without the other - the monthly Sopa de metros (`index: true`,
-`suggestions: false`) gets a `/juegos/` card but never shows up in a
-reveal's "Sigue jugando hoy".
+without the other (every game currently sets both `true`, including the
+monthly Sopa de metros).
 
 ## Site config
 

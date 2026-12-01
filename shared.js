@@ -796,10 +796,10 @@ function getGameNumberForDateKey(dateKey, startDateKey) {
 
 // The whole game family. Each entry's `display` map decides where it shows:
 // `suggestions` (eligible for a reveal's "sigue jugando hoy" rotation) and
-// `index` (listed on /juegos/) - independent, so Sopa de metros (monthly)
-// is on the index but out of the daily rotation. Every game's localStorage
-// key is '<key>:' + dateKey (each page's storageKeyFor()), which lets one
-// shared isGamePlayedToday() cover them all.
+// `index` (listed on /juegos/) - independent, so a game can appear on one
+// surface without the other. Every game's localStorage key is
+// '<key>:' + dateKey (each page's storageKeyFor()), which lets one shared
+// isGamePlayedToday() cover them all.
 var GAMES = [
   { key: 'metrordle', href: '/', name: 'Metrordle', glyph: '🚇', sub: 'Ordena cinco estaciones de la misma línea →', display: { suggestions: true, index: true } },
   { key: 'memoria', href: '/memoria/', name: 'Memoria', glyph: '🃏', sub: 'Haz parejas del nombre de la estación con su logo →', display: { suggestions: true, index: true } },
@@ -808,7 +808,7 @@ var GAMES = [
   { key: 'metrocrush', href: '/metrocrush/', name: 'Metro Crush', glyph: '🍬', sub: 'Junta tres o más estaciones →', display: { suggestions: true, index: true } },
   { key: 'clasificador', href: '/clasificador/', name: 'Clasificador', glyph: '🪣', sub: 'Mueve las estaciones a la línea correcta →', display: { suggestions: true, index: true } },
   { key: 'copo-de-nieve', href: '/copo-de-nieve/', name: 'Copo de nieve', glyph: '❄️', sub: 'Encuentra la estación que no es como el resto →', display: { suggestions: true, index: true } },
-  { key: 'sopa-de-metros', href: '/sopa-de-metros/', name: 'Sopa de metros', glyph: '🔤', sub: 'Encuentra las estaciones ocultas en la cuadrícula →', display: { suggestions: false, index: true } },
+  { key: 'sopa-de-metros', href: '/sopa-de-metros/', name: 'Sopa de metros', glyph: '🔤', sub: 'Encuentra las estaciones ocultas en la cuadrícula →', display: { suggestions: true, index: true } },
 ];
 
 // The daily-suggestion pool: the games whose display.suggestions is on.

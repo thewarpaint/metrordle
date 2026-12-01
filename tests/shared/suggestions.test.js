@@ -53,7 +53,7 @@ async function main() {
       });
       assert.deepStrictEqual(
         union,
-        ['clasificador', 'copo-de-nieve', 'laberinto', 'memoria', 'metrocrush', 'metroguessr'],
+        ['clasificador', 'copo-de-nieve', 'laberinto', 'memoria', 'metrocrush', 'metroguessr', 'sopa-de-metros'],
         'every non-current game should be surfaced across days (proves a real shuffle, not the fixed top-2)'
       );
     });
@@ -79,7 +79,7 @@ async function main() {
     });
   });
 
-  test('never suggests Sopa de metros - it is a monthly game, kept out of the daily rotation', async () => {
+  test('suggests Sopa de metros now that it is enabled for the daily rotation', async () => {
     await withPage(async (page) => {
       const seen = await page.evaluate(() => {
         const games = ['metrordle', 'memoria', 'metroguessr', 'laberinto', 'metrocrush', 'clasificador', 'copo-de-nieve'];
@@ -89,7 +89,7 @@ async function main() {
         }
         return Object.keys(set);
       });
-      assert.ok(!seen.includes('sopa-de-metros'), 'Sopa must never surface in the end-screen suggestions');
+      assert.ok(seen.includes('sopa-de-metros'), 'Sopa should now surface in the end-screen suggestions');
     });
   });
 

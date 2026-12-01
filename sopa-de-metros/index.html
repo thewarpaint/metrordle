@@ -1027,10 +1027,18 @@
         // 'YYYY-MM' challenge is a single month, so the day + short month is
         // enough; the exact ms still breaks ties in the ascending ranking.
         function formatSolveDate(ms) {
-          if (!ms) return '';
+          if (!ms) {
+            console.warn('[Sopa] formatSolveDate: missing/0 submittedAt (', ms, '- type ' + typeof ms + ') -> blank');
+            return '';
+          }
           var d = new Date(ms);
-          if (isNaN(d.getTime())) return '';
-          return d.toLocaleDateString('es-MX', { day: 'numeric', month: 'short' });
+          if (isNaN(d.getTime())) {
+            console.warn('[Sopa] formatSolveDate: unparseable submittedAt (', ms, '- type ' + typeof ms + ') -> blank');
+            return '';
+          }
+          var out = d.toLocaleDateString('es-MX', { day: 'numeric', month: 'short' });
+          console.log('[Sopa] formatSolveDate:', ms, '(type ' + typeof ms + ') ->', out);
+          return out;
         }
 
         // Monthly standings: earliest solvers first (ascending submittedAt),

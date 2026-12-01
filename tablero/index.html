@@ -264,8 +264,13 @@
 
         // Sopa de metros ranks by *when* a player solved the month, shown as a
         // short day + month instead of a score (submittedAt is returned in ms).
+        // Guarded like the Sopa page's own copy: a missing or unparseable value
+        // renders nothing rather than "Invalid Date".
         function formatSolveDate(ms) {
-          return new Date(ms).toLocaleDateString('es-MX', { day: 'numeric', month: 'short' });
+          if (!ms) return '';
+          var d = new Date(ms);
+          if (isNaN(d.getTime())) return '';
+          return d.toLocaleDateString('es-MX', { day: 'numeric', month: 'short' });
         }
 
         // One entry per game's own leaderboard - collection/startDateKey/

@@ -374,6 +374,34 @@ async function main() {
     }
   });
 
+  test('a Sopa de metros entry with a missing or unparseable timestamp renders a blank cell, never "Invalid Date"', async () => {
+    const DATA = {
+      'sopa-de-metros-leaderboard': [
+        { id: 'ok', alias: 'Ok', submittedAt: Date.UTC(2026, 11, 3, 10, 0) },
+        { id: 'missing', alias: 'Missing' },                 // no submittedAt at all
+        { id: 'garbage', alias: 'Garbage', submittedAt: 'oops' }, // unparseable
+      ],
+    };
+    const context = await browser.newContext({ viewport: { width: 420, height: 900 } });
+    const page = await context.newPage();
+    const errors = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    try {
+      await stubLeaderboardData(page, DATA);
+      await page.goto(server.baseUrl + '/tablero/', { waitUntil: 'networkidle' });
+      await page.waitForTimeout(400);
+
+      const cells = (await page.locator('#sopa-de-metros-list .leaderboard__score--plain').allTextContents()).map((c) => c.trim());
+      assert.strictEqual(cells.length, 3, 'all three rows still render');
+      assert.ok(cells.every((c) => c.indexOf('Invalid') === -1), 'no cell should show "Invalid Date", got: ' + JSON.stringify(cells));
+      assert.strictEqual(cells.filter((c) => c.length > 0).length, 1, 'only the valid timestamp renders a date; the missing/unparseable ones are blank');
+
+      assert.strictEqual(errors.length, 0, 'expected no page errors: ' + JSON.stringify(errors));
+    } finally {
+      await context.close();
+    }
+  });
+
   const failed = await runAll();
   await browser.close();
   server.stop();

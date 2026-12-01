@@ -1637,6 +1637,13 @@ function getTopLeaderboardScores(collectionName, dateKey, limitCount, orderBySpe
           submittedAt: data.submittedAt ? data.submittedAt.toMillis() : 0,
         };
         orderBySpecs.forEach(function (spec) {
+          // submittedAt is already set to millis above. It's the one
+          // orderBy field that isn't a plain scalar on the doc (it's a
+          // Firestore Timestamp), and re-copying the raw value here would
+          // clobber the millis - making new Date(entry.submittedAt) render
+          // "Invalid Date" and the comparator's `av - bv` go NaN. Only Sopa
+          // de metros orders by it, which is why this only surfaced there.
+          if (spec[0] === 'submittedAt') return;
           entry[spec[0]] = data[spec[0]];
         });
         extraFields.forEach(function (field) {

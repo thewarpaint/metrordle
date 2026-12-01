@@ -412,6 +412,50 @@ async function main() {
     }
   });
 
+  test('ordering by submittedAt returns it as millis (a number), so new Date() is valid and the ascending sort is correct - the Sopa de metros "Invalid Date" bug', async () => {
+    // Sopa de metros is the only game that puts submittedAt in orderBySpecs.
+    // getTopLeaderboardScores sets submittedAt to .toMillis() up front, but
+    // the orderBySpecs copy loop used to re-read the raw Firestore Timestamp
+    // over it - leaving entry.submittedAt a Timestamp object, which rendered
+    // as "Invalid Date" on both this game's board and /tablero/, and made the
+    // client-side sort a no-op (NaN compares). (Keyed by month, like Sopa.)
+    const MONTH = '2026-12';
+    const FIXTURE = {
+      'sopa-de-metros-leaderboard': {
+        [MONTH]: [
+          { id: 'memo', data: { alias: 'Memo', submittedAt: 3000 } },
+          { id: 'lupita', data: { alias: 'Lupita', submittedAt: 1000 } },
+          { id: 'beto', data: { alias: 'Beto', submittedAt: 2000 } },
+        ],
+      },
+    };
+
+    const context = await browser.newContext({ viewport: { width: 420, height: 900 } });
+    const page = await context.newPage();
+    const errors = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    try {
+      await installFirestoreStub(page, FIXTURE);
+      await page.goto(server.baseUrl + '/tablero/', { waitUntil: 'networkidle' });
+      await page.waitForTimeout(200);
+
+      const entries = await page.evaluate((key) => {
+        return MetroShared.getTopLeaderboardScores('sopa-de-metros-leaderboard', key, 5, [['submittedAt', 'asc']], {});
+      }, MONTH);
+
+      assert.deepStrictEqual(entries.map((e) => e.alias), ['Lupita', 'Beto', 'Memo'], 'ascending submittedAt must order the earliest solver first');
+      entries.forEach((e) => {
+        assert.strictEqual(typeof e.submittedAt, 'number', 'submittedAt must come back as millis, not a Timestamp object - got ' + typeof e.submittedAt);
+        assert.ok(!isNaN(new Date(e.submittedAt).getTime()), 'new Date(submittedAt) must be a valid date, never "Invalid Date"');
+      });
+      assert.deepStrictEqual(entries.map((e) => e.submittedAt), [1000, 2000, 3000], 'the millis values come through intact');
+
+      assert.strictEqual(errors.length, 0, 'expected no page errors: ' + JSON.stringify(errors));
+    } finally {
+      await context.close();
+    }
+  });
+
   const failed = await runAll();
   await browser.close();
   server.stop();

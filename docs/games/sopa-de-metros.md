@@ -112,7 +112,11 @@
   the earliest `LEADERBOARD_SIZE` solvers
   (`getTopLeaderboardScores(..., [['submittedAt','asc']])`, the player's own
   row pinned in via `myAliasId`) and shows each as rank + alias + the solve
-  **date** (`formatSolveDate`, day + short month) - no score column. An
+  **date** (`formatSolveDate`, day + short month) in place of a score. The row
+  is built to **match `/tablero/`'s Sopa board exactly**: the date goes in the
+  shared `.leaderboard__score--plain` cell, followed by an always-empty
+  `.leaderboard__streak` slot (Sopa has no streak), so the in-game board and
+  the cross-game one look identical. An
   inline **alias-entry row** (`renderAliasRow()`) appears only to a *solved*
   player with no site-wide alias, so they can claim their spot; a request-id
   guard keeps a slow fetch from painting over the refresh `submitScore()`

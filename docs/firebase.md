@@ -15,7 +15,17 @@
   in `PRECACHE_URLS`). Keep the version in sync with whatever the pages
   reference historically (10.13.0). `node_modules/` is gitignored. The
   Firestore API still talks to `*.googleapis.com` at runtime (unavoidable);
-  only the SDK *download* is now same-origin.
+  only the SDK *download* is now same-origin. **Yarn is Berry (v4), pinned
+  via `"packageManager": "yarn@4.19.0"` and configured in `.yarnrc.yml`
+  (`nodeLinker: node-modules` so `vendor:firebase` can `cp` out of
+  `node_modules/`; `enableGlobalCache: true` so no `.yarn/cache` lands in
+  the repo).** Corepack supplies the binary, so there's nothing to commit
+  under `.yarn/` (all gitignored). The lockfile is the Berry format
+  (`__metadata: version`), and the Cloudflare build runs `yarn install`
+  immutably, so `yarn.lock` must stay in sync - if you change a dependency,
+  commit the regenerated lockfile. (The old Yarn Classic v1 lockfile broke
+  that build: Corepack picked Yarn 4, which rewrote the lockfile on install
+  and failed the immutable check with `YN0028`.)
 - **`firebase-config.js`** - **contains the real, live Firebase
   project's credentials on `main`.** See "Firebase credential safety"
   below before ever running tests locally.

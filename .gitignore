@@ -3,3 +3,13 @@ node_modules/
 tests/node_modules/
 .firebase/
 firebase-debug.log
+
+# Yarn Berry (node-modules linker, no Zero-Installs): keep the repo free of
+# the cache/state dirs. The binary comes from Corepack via packageManager.
+.yarn/*
+!.yarn/patches
+!.yarn/plugins
+!.yarn/releases
+!.yarn/sdks
+!.yarn/versions
+.pnp.*

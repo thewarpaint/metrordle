@@ -4,6 +4,7 @@
   "private": true,
   "description": "Metrordle - daily Mexico City Metro minigames. The site itself is static with no build step; this package only vendors the Firebase SDK into vendor/firebase/ so it loads same-origin (ad blockers block the gstatic.com CDN). See docs/firebase.md.",
   "license": "UNLICENSED",
+  "packageManager": "yarn@4.19.0",
   "dependencies": {
     "firebase": "10.13.0"
   },

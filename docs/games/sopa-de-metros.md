@@ -1,10 +1,10 @@
 # Sopa de metros (`/sopa-de-metros/`, monthly)
 
 - **`/sopa-de-metros/`** - a **monthly** word-search challenge (sopa de
-  letras - the folder's a pun on it). Linked from the `/juegos/` index (its
-  `GAMES` entry has `display.index: true` but `display.suggestions: false`,
-  so it's listed there but stays out of the end-screen suggestions - see
-  `docs/systems.md`) but still `noindex`, and precached
+  letras - the folder's a pun on it). In the `GAMES` catalog with both
+  `display` flags on, so it's listed on the `/juegos/` index and eligible
+  for the end-screen "sigue jugando hoy" suggestions (see `docs/systems.md`)
+  - but still `noindex`, and precached
   (`sw.js`'s own `PRECACHE_URLS`, both the
   directory and its `index.html`, same as the real games), so a change to
   it needs a `CACHE_NAME` bump that `tests/meta/sw-cache-version.test.js`

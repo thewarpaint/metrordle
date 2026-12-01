@@ -35,7 +35,10 @@ makes one shared check possible instead of one per game):
 Metrordle/Laberinto/Metroguessr, whose saved state can also represent
 an in-progress round; any saved entry at all for Memoria/Metro
 Crush/Clasificador, which only ever persist a result once a round is
-actually over. Always
+actually over. **Sopa de metros is the one exception** - being monthly, it
+reads `'metrordle-sopa:' + month` (the `YYYY-MM` of the checked dateKey) and
+counts as played only once that month is `won`, so a solved month drops out
+of the rotation (and mutes on `/juegos/`) for the rest of the month. Always
 uses the real calendar day (`new Date()`), never the page's own
 possibly-`?debug=true`-simulated `dateKey` - suggestions reflect actual
 play activity, not whatever day is being previewed. `buildGamePromo()`
@@ -51,9 +54,8 @@ end and muted (`.game-promo__card--played`) but still enabled - see the
 `/juegos/` bullet above. The two surfaces are driven by each game's
 `display` map in `GAMES`: `display.index` gates the `/juegos/` card and
 `display.suggestions` gates the daily rotation, so a game can show on one
-without the other - the monthly Sopa de metros (`index: true`,
-`suggestions: false`) gets a `/juegos/` card but never shows up in a
-reveal's "Sigue jugando hoy".
+without the other (every game currently sets both `true`, including the
+monthly Sopa de metros).
 
 ## Site config
 

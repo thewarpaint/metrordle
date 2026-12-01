@@ -1631,10 +1631,19 @@ function getTopLeaderboardScores(collectionName, dateKey, limitCount, orderBySpe
       var results = [];
       snapshot.forEach(function (doc) {
         var data = doc.data();
+        // submittedAt should be a Firestore Timestamp (server-stamped). Guard
+        // the conversion so a null/pending or wrongly-typed value can't throw
+        // or render "Invalid Date", and log the bad case so we can see WHERE a
+        // blank solve date comes from (e.g. Sopa de metros).
+        var rawSubmittedAt = data.submittedAt;
+        var submittedAtMillis = (rawSubmittedAt && typeof rawSubmittedAt.toMillis === 'function') ? rawSubmittedAt.toMillis() : 0;
+        if (!submittedAtMillis) {
+          console.warn('[Leaderboard] ' + path + ' doc "' + doc.id + '": submittedAt is not a usable Timestamp (raw:', rawSubmittedAt, '- type ' + (rawSubmittedAt === null ? 'null' : typeof rawSubmittedAt) + '), using 0 -> this entry renders a blank date.');
+        }
         var entry = {
           id: doc.id,
           alias: data.alias,
-          submittedAt: data.submittedAt ? data.submittedAt.toMillis() : 0,
+          submittedAt: submittedAtMillis,
         };
         orderBySpecs.forEach(function (spec) {
           // submittedAt is already set to millis above. It's the one

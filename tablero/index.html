@@ -267,10 +267,18 @@
         // Guarded like the Sopa page's own copy: a missing or unparseable value
         // renders nothing rather than "Invalid Date".
         function formatSolveDate(ms) {
-          if (!ms) return '';
+          if (!ms) {
+            console.warn('[Tablero/Sopa] formatSolveDate: missing/0 submittedAt (', ms, '- type ' + typeof ms + ') -> blank cell');
+            return '';
+          }
           var d = new Date(ms);
-          if (isNaN(d.getTime())) return '';
-          return d.toLocaleDateString('es-MX', { day: 'numeric', month: 'short' });
+          if (isNaN(d.getTime())) {
+            console.warn('[Tablero/Sopa] formatSolveDate: unparseable submittedAt (', ms, '- type ' + typeof ms + ') -> blank cell');
+            return '';
+          }
+          var out = d.toLocaleDateString('es-MX', { day: 'numeric', month: 'short' });
+          console.log('[Tablero/Sopa] formatSolveDate:', ms, '(type ' + typeof ms + ') ->', out);
+          return out;
         }
 
         // One entry per game's own leaderboard - collection/startDateKey/
@@ -502,6 +510,7 @@
             href: '/sopa-de-metros/',
             emptyText: 'Todavía nadie ha resuelto el reto de este mes.',
             scoreCell: function (entry) {
+              console.log('[Tablero/Sopa] entry:', entry.alias, '- submittedAt =', entry.submittedAt, '(type ' + typeof entry.submittedAt + ') - full entry:', entry);
               var score = document.createElement('span');
               score.className = 'leaderboard__score--plain';
               score.textContent = formatSolveDate(entry.submittedAt);

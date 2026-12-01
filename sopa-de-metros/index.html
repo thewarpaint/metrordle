@@ -269,16 +269,6 @@
         padding: 0.3rem 1.1rem 0;
       }
 
-      /* The solve date cell at the end of each row (this board ranks by when
-         you solved, not a score). */
-      .leaderboard__date {
-        flex: none;
-        color: var(--ink-soft);
-        font-size: 0.82rem;
-        font-variant-numeric: tabular-nums;
-        white-space: nowrap;
-      }
-
       .actions {
         padding: 0.6rem 1.1rem 1rem;
       }
@@ -1027,18 +1017,10 @@
         // 'YYYY-MM' challenge is a single month, so the day + short month is
         // enough; the exact ms still breaks ties in the ascending ranking.
         function formatSolveDate(ms) {
-          if (!ms) {
-            console.warn('[Sopa] formatSolveDate: missing/0 submittedAt (', ms, '- type ' + typeof ms + ') -> blank');
-            return '';
-          }
+          if (!ms) return '';
           var d = new Date(ms);
-          if (isNaN(d.getTime())) {
-            console.warn('[Sopa] formatSolveDate: unparseable submittedAt (', ms, '- type ' + typeof ms + ') -> blank');
-            return '';
-          }
-          var out = d.toLocaleDateString('es-MX', { day: 'numeric', month: 'short' });
-          console.log('[Sopa] formatSolveDate:', ms, '(type ' + typeof ms + ') ->', out);
-          return out;
+          if (isNaN(d.getTime())) return '';
+          return d.toLocaleDateString('es-MX', { day: 'numeric', month: 'short' });
         }
 
         // Monthly standings: earliest solvers first (ascending submittedAt),
@@ -1069,12 +1051,16 @@
                 var name = document.createElement('span');
                 name.className = 'leaderboard__alias-name';
                 name.textContent = entry.alias;
+                // Same row shape as /tablero/'s Sopa board: the solve date in
+                // the shared score cell, then the (always-empty, since Sopa
+                // has no streak) streak slot, so both leaderboards look alike.
                 var date = document.createElement('span');
-                date.className = 'leaderboard__date';
+                date.className = 'leaderboard__score--plain';
                 date.textContent = formatSolveDate(entry.submittedAt);
                 li.appendChild(rank);
                 li.appendChild(name);
                 li.appendChild(date);
+                li.appendChild(MetroShared.buildStreakBadge(entry.streak));
                 els.leaderboardList.appendChild(li);
               });
             });

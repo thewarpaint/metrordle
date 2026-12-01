@@ -162,8 +162,10 @@ persisted `leaderboardSubmitted` flag. As always, the rule is a **manual
 Firebase-console deploy that must land before/with the code**. The page
 renders the standings in a "Primeros en resolver" block
 (`renderLeaderboard()` with `orderBySpecs [['submittedAt','asc']]`), each row
-showing rank + alias + the solve **date** (no score column); an inline
-alias-entry row shows only to a solved player with no alias yet.
+showing rank + alias + the solve **date** in place of a score - in the same
+row shape `/tablero/`'s Sopa board uses (date in `.leaderboard__score--plain`,
+then an empty streak slot), so the two match. An inline alias-entry row shows
+only to a solved player with no alias yet.
 
 ## High score records
 

@@ -826,6 +826,17 @@ var SUGGESTABLE_GAMES = GAMES.filter(function (g) { return g.display.suggestions
 // actual daily activity, not whatever day they happen to be previewing.
 function isGamePlayedToday(gameKey, dateKey) {
   try {
+    // Sopa de metros is monthly, not daily: its progress lives under
+    // 'metrordle-sopa:' + the month (not '<key>:' + dateKey), and it counts
+    // as "played" only once that month's board is fully solved (`won`). So a
+    // solved month drops out of suggestions and mutes on /juegos, while an
+    // unsolved one keeps showing - for the rest of that month, not just a day.
+    if (gameKey === 'sopa-de-metros') {
+      var sopaRaw = localStorage.getItem('metrordle-sopa:' + dateKey.slice(0, 7));
+      if (!sopaRaw) return false;
+      var sopa = JSON.parse(sopaRaw);
+      return !!(sopa && sopa.won);
+    }
     var raw = localStorage.getItem(gameKey + ':' + dateKey);
     if (!raw) return false;
     var parsed = JSON.parse(raw);

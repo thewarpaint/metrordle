@@ -35,7 +35,10 @@ makes one shared check possible instead of one per game):
 Metrordle/Laberinto/Metroguessr, whose saved state can also represent
 an in-progress round; any saved entry at all for Memoria/Metro
 Crush/Clasificador, which only ever persist a result once a round is
-actually over. Always
+actually over. **Sopa de metros is the one exception** - being monthly, it
+reads `'metrordle-sopa:' + month` (the `YYYY-MM` of the checked dateKey) and
+counts as played only once that month is `won`, so a solved month drops out
+of the rotation (and mutes on `/juegos/`) for the rest of the month. Always
 uses the real calendar day (`new Date()`), never the page's own
 possibly-`?debug=true`-simulated `dateKey` - suggestions reflect actual
 play activity, not whatever day is being previewed. `buildGamePromo()`

@@ -53,7 +53,7 @@ async function main() {
       });
       assert.deepStrictEqual(
         union,
-        ['clasificador', 'copo-de-nieve', 'laberinto', 'memoria', 'metrocrush', 'metroguessr'],
+        ['clasificador', 'copo-de-nieve', 'laberinto', 'memoria', 'metrocrush', 'metroguessr', 'sopa-de-metros'],
         'every non-current game should be surfaced across days (proves a real shuffle, not the fixed top-2)'
       );
     });
@@ -79,7 +79,7 @@ async function main() {
     });
   });
 
-  test('never suggests Sopa de metros - it is a monthly game, kept out of the daily rotation', async () => {
+  test('suggests Sopa de metros now that it is enabled for the daily rotation', async () => {
     await withPage(async (page) => {
       const seen = await page.evaluate(() => {
         const games = ['metrordle', 'memoria', 'metroguessr', 'laberinto', 'metrocrush', 'clasificador', 'copo-de-nieve'];
@@ -89,7 +89,7 @@ async function main() {
         }
         return Object.keys(set);
       });
-      assert.ok(!seen.includes('sopa-de-metros'), 'Sopa must never surface in the end-screen suggestions');
+      assert.ok(seen.includes('sopa-de-metros'), 'Sopa should now surface in the end-screen suggestions');
     });
   });
 
@@ -101,6 +101,42 @@ async function main() {
       });
       ['Metrordle', 'Memoria', 'Metroguessr', 'Laberinto', 'Metro Crush', 'Clasificador', 'Copo de nieve', 'Sopa de metros']
         .forEach(name => assert.ok(names.includes(name), 'the full index should list ' + name));
+    });
+  });
+
+  test('a solved Sopa de metros month drops out of suggestions; an unsolved month still shows', async () => {
+    await withPage(async (page) => {
+      const result = await page.evaluate(() => {
+        // Sopa stores its progress under the month, not the dateKey, and
+        // counts as played only once that month is solved (`won`).
+        localStorage.setItem('metrordle-sopa:2099-02', JSON.stringify({ won: true, found: [] }));
+        const solved = {}, other = {};
+        for (let d = 1; d <= 60; d++) {
+          const dd = String(d).padStart(2, '0');
+          MetroShared.getSuggestedGames('metrordle', '2099-02-' + dd).forEach(g => { solved[g.key] = true; });
+          MetroShared.getSuggestedGames('metrordle', '2099-03-' + dd).forEach(g => { other[g.key] = true; });
+        }
+        return { solved: Object.keys(solved), other: Object.keys(other) };
+      });
+      assert.ok(!result.solved.includes('sopa-de-metros'), 'a solved month must not re-suggest Sopa');
+      assert.ok(result.other.includes('sopa-de-metros'), 'a different, unsolved month still suggests Sopa');
+    });
+  });
+
+  test('the /juegos grid mutes a solved Sopa de metros month (still listed, moved to the end)', async () => {
+    await withPage(async (page) => {
+      const info = await page.evaluate(() => {
+        localStorage.setItem('metrordle-sopa:2026-12', JSON.stringify({ won: true, found: [] }));
+        const grid = MetroShared.buildAllGamesGrid('2026-12-01');
+        const cards = [...grid.querySelectorAll('.game-promo__card')];
+        const sopa = cards.find((c) => {
+          const n = c.querySelector('.game-promo__name');
+          return n && n.textContent === 'Sopa de metros';
+        });
+        return { listed: !!sopa, muted: sopa ? sopa.classList.contains('game-promo__card--played') : false };
+      });
+      assert.ok(info.listed, 'Sopa is still listed on the index after solving');
+      assert.ok(info.muted, 'a solved Sopa month is muted on the index');
     });
   });
 

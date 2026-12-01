@@ -796,10 +796,10 @@ function getGameNumberForDateKey(dateKey, startDateKey) {
 
 // The whole game family. Each entry's `display` map decides where it shows:
 // `suggestions` (eligible for a reveal's "sigue jugando hoy" rotation) and
-// `index` (listed on /juegos/) - independent, so Sopa de metros (monthly)
-// is on the index but out of the daily rotation. Every game's localStorage
-// key is '<key>:' + dateKey (each page's storageKeyFor()), which lets one
-// shared isGamePlayedToday() cover them all.
+// `index` (listed on /juegos/) - independent, so a game can appear on one
+// surface without the other. Every game's localStorage key is
+// '<key>:' + dateKey (each page's storageKeyFor()), which lets one shared
+// isGamePlayedToday() cover them all.
 var GAMES = [
   { key: 'metrordle', href: '/', name: 'Metrordle', glyph: '🚇', sub: 'Ordena cinco estaciones de la misma línea →', display: { suggestions: true, index: true } },
   { key: 'memoria', href: '/memoria/', name: 'Memoria', glyph: '🃏', sub: 'Haz parejas del nombre de la estación con su logo →', display: { suggestions: true, index: true } },
@@ -808,7 +808,7 @@ var GAMES = [
   { key: 'metrocrush', href: '/metrocrush/', name: 'Metro Crush', glyph: '🍬', sub: 'Junta tres o más estaciones →', display: { suggestions: true, index: true } },
   { key: 'clasificador', href: '/clasificador/', name: 'Clasificador', glyph: '🪣', sub: 'Mueve las estaciones a la línea correcta →', display: { suggestions: true, index: true } },
   { key: 'copo-de-nieve', href: '/copo-de-nieve/', name: 'Copo de nieve', glyph: '❄️', sub: 'Encuentra la estación que no es como el resto →', display: { suggestions: true, index: true } },
-  { key: 'sopa-de-metros', href: '/sopa-de-metros/', name: 'Sopa de metros', glyph: '🔤', sub: 'Encuentra las estaciones ocultas en la cuadrícula →', display: { suggestions: false, index: true } },
+  { key: 'sopa-de-metros', href: '/sopa-de-metros/', name: 'Sopa de metros', glyph: '🔤', sub: 'Encuentra las estaciones ocultas en la cuadrícula →', display: { suggestions: true, index: true } },
 ];
 
 // The daily-suggestion pool: the games whose display.suggestions is on.
@@ -826,6 +826,17 @@ var SUGGESTABLE_GAMES = GAMES.filter(function (g) { return g.display.suggestions
 // actual daily activity, not whatever day they happen to be previewing.
 function isGamePlayedToday(gameKey, dateKey) {
   try {
+    // Sopa de metros is monthly, not daily: its progress lives under
+    // 'metrordle-sopa:' + the month (not '<key>:' + dateKey), and it counts
+    // as "played" only once that month's board is fully solved (`won`). So a
+    // solved month drops out of suggestions and mutes on /juegos, while an
+    // unsolved one keeps showing - for the rest of that month, not just a day.
+    if (gameKey === 'sopa-de-metros') {
+      var sopaRaw = localStorage.getItem('metrordle-sopa:' + dateKey.slice(0, 7));
+      if (!sopaRaw) return false;
+      var sopa = JSON.parse(sopaRaw);
+      return !!(sopa && sopa.won);
+    }
     var raw = localStorage.getItem(gameKey + ':' + dateKey);
     if (!raw) return false;
     var parsed = JSON.parse(raw);

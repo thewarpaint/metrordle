@@ -10,11 +10,11 @@
   Shares the card markup with `buildGamePromo` through a common
   `buildGameCard(game, muted)` helper. Player-facing, so precached (`sw.js`'s
   `PRECACHE_URLS`, so a change needs a `CACHE_NAME` bump); loads no Firebase.
-  Lists the seven daily games plus `/sopa-de-metros/`, which has
-  `display.index: true` but `display.suggestions: false` so it gets a card
-  here yet stays out of the end-screen suggestions (it's a monthly challenge,
-  not a daily game). Sopa never mutes as "played today" - its monthly storage
-  key doesn't match the `'<key>:' + dateKey` shape `isGamePlayedToday` reads.
+  Lists all eight games (every one with `display.index`), including the
+  monthly `/sopa-de-metros/`. `isGamePlayedToday` special-cases Sopa (its
+  progress lives under `'metrordle-sopa:' + month`, not `'<key>:' + dateKey`,
+  and "played" means that month is fully solved), so a solved month mutes
+  here - and stays muted for the rest of the month, not just a day.
   Linked from each game page's footer: a `<p class="credit">` holding
   `<a href="/juegos/">Todos los juegos</a> · <a href="/tablero/">Tablero</a>`
   (an interpunct `·` between the two) on `/`, `/laberinto/`, `/memoria/`,

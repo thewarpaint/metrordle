@@ -144,4 +144,12 @@
   in print anyway), drives `/sopa-de-metros/?print&date=<month>`, and prints.
   Defaults to the current month; `--month YYYY-MM` picks another (a month with
   no `MONTHLY_PUZZLES` entry errors out rather than printing the "sin reto"
-  state), `--out` sets the file. Output PDFs are gitignored.
+  state), `--out` sets the file. Month-suffixed output PDFs are gitignored.
+
+  The repo also carries **`sopa-de-metros.pdf`** (root) - the committed
+  current-month export, served at `/sopa-de-metros.pdf` and linked from the
+  page by an **"Imprimir"** footer link (`.print-link`, web-only; hidden in
+  `?print`). **Regenerate it when the month's board changes:**
+  `node scripts/sopa-pdf.js --out sopa-de-metros.pdf`, then commit the PDF -
+  this `--out` path is deliberately not the gitignored `sopa-de-metros-*.pdf`
+  pattern.

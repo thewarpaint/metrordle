@@ -172,6 +172,7 @@
       :root[data-print] .progress,
       :root[data-print] .dek,
       :root[data-print] #leaderboard,
+      :root[data-print] .print-link,
       :root[data-print] .credit { display: none !important; }
 
       /* Flat white page for print/PDF (drop the dotted paper texture). */
@@ -203,6 +204,14 @@
       /* Left-align the clue header/list with the title above (the default
          1.1rem side padding would indent them past the title). */
       :root[data-print] #pistas-group .clue-group__title { padding-left: 0; }
+
+      /* "Imprimir" link to the committed PDF (web only; hidden in ?print). */
+      .print-link {
+        text-align: center;
+        margin: 1.1rem 0 0;
+        font-size: 0.9rem;
+        color: var(--ink-soft);
+      }
 
       /* The game URL footer - only on the printed sheet, centered. */
       .print-url { display: none; }
@@ -454,6 +463,9 @@
         <canvas id="celebration-fx" class="celebration-fx" aria-hidden="true"></canvas>
       </div>
 
+      <!-- Downloads the committed current-month PDF (see scripts/sopa-pdf.js).
+           Hidden in ?print, which is itself the printable view. -->
+      <p class="print-link"><a href="/sopa-de-metros.pdf" target="_blank" rel="noopener">Imprimir</a></p>
       <p class="credit"></p>
       <!-- Shown only in ?print (see [data-print] styles): the game's URL,
            centered, as the printed sheet's footer. -->

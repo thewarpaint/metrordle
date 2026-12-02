@@ -64,6 +64,10 @@ async function main() {
       assert.strictEqual(await page.locator('#progress-count').textContent(), '10 / 10');
       assert.strictEqual(await page.locator('#win-notice').evaluate((el) => el.hidden), false, 'win banner shows');
       assert.strictEqual(await page.locator('.print-url').evaluate((el) => getComputedStyle(el).display), 'none', 'the URL footer is hidden off-print');
+      // The "Imprimir" link downloads the committed PDF (shown off-print).
+      assert.strictEqual(await page.locator('.print-link').evaluate((el) => getComputedStyle(el).display), 'block', 'the Imprimir link is shown off-print');
+      assert.strictEqual(await page.locator('.print-link a').textContent(), 'Versión para imprimir', 'the link label');
+      assert.strictEqual(await page.locator('.print-link a').getAttribute('href'), '/sopa-de-metros.pdf', 'links to the committed PDF');
       assert.strictEqual(errors.length, 0, 'no page errors: ' + errors.join('; '));
     } finally {
       await context.close();
@@ -190,6 +194,7 @@ async function main() {
       assert.strictEqual(await page.locator('#pistas-group').evaluate((el) => getComputedStyle(el).gridColumnStart), '2', 'clues in the right column');
       assert.strictEqual(await displayNone('.print-url'), false, 'the game URL footer is shown in print');
       assert.ok((await page.locator('.print-url').textContent()).indexOf('metrordle.com/sopa-de-metros') !== -1, 'URL footer reads the game URL');
+      assert.strictEqual(await displayNone('.print-link'), true, 'the Imprimir link is hidden in print');
       assert.strictEqual(errors.length, 0, 'no page errors: ' + errors.join('; '));
     } finally {
       await context.close();

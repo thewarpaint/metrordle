@@ -172,6 +172,7 @@
       :root[data-print] .progress,
       :root[data-print] .dek,
       :root[data-print] #leaderboard,
+      :root[data-print] .print-link,
       :root[data-print] .credit { display: none !important; }
 
       /* Flat white page for print/PDF (drop the dotted paper texture). */
@@ -203,6 +204,13 @@
       /* Left-align the clue header/list with the title above (the default
          1.1rem side padding would indent them past the title). */
       :root[data-print] #pistas-group .clue-group__title { padding-left: 0; }
+
+      /* Link to the committed PDF, above the intro paragraphs in the header
+         (web only; hidden in ?print). */
+      .print-link {
+        margin: 0 0 0.7rem;
+        font-size: 0.88rem;
+      }
 
       /* The game URL footer - only on the printed sheet, centered. */
       .print-url { display: none; }
@@ -409,6 +417,9 @@
         <div class="sign__head">
           <h1 id="game-title">Sopa de metros</h1>
           <p class="sign__sub">Topónimos del náhuatl</p>
+          <!-- Downloads the committed current-month PDF (see scripts/sopa-pdf.js).
+               Hidden in ?print, which is itself the printable view. -->
+          <p class="print-link"><a href="/sopa-de-metros.pdf" target="_blank" rel="noopener">Versión para imprimir</a></p>
           <p class="dek">Encuentra 10 estaciones del Metro en la cuadrícula. Para cada estación la pista es el significado de un topónimo de origen náhuatl y la línea en la que se encuentra.</p>
           <p class="dek">Toca una letra y continúa tocando casillas adyacentes en la misma dirección para seleccionar una palabra. Están ocultas en sentido horizontal, vertical o diagonal. Una letra puede ser compartida por más de una palabra.</p>
           <div id="win-notice" hidden></div>

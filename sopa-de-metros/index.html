@@ -120,6 +120,27 @@
         background: var(--line);
       }
 
+      /* Desktop: letter grid on the left, title + instructions on the right,
+         with the rest (clues, leaderboard, references) full-width below. The
+         narrow single-column card is the mobile default; this only kicks in
+         once there's room for two columns. */
+      @media (min-width: 900px) {
+        .wrap { max-width: 54rem; }
+        .sign {
+          display: grid;
+          grid-template-columns: 26rem minmax(0, 1fr);
+          column-gap: 1.6rem;
+          align-items: start;
+        }
+        .board { grid-column: 1; grid-row: 1; padding: 1.1rem 0; }
+        .sign__head { grid-column: 2; grid-row: 1; padding: 1.1rem 1.1rem 0.4rem 0; }
+        .sign > .actions,
+        .sign > #pistas-group,
+        .sign > #respuestas-group,
+        .sign > #leaderboard,
+        .sign > #refs-group { grid-column: 1 / -1; }
+      }
+
       /* Two numbered lists, each under its own small header: "Pistas"
          (hints still to find, one line each) and "Respuestas" (solved
          stations, two lines each: its lines + name, then the meaning). A

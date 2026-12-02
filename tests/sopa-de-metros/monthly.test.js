@@ -68,6 +68,7 @@ async function main() {
       assert.strictEqual(await page.locator('.print-link').evaluate((el) => getComputedStyle(el).display), 'block', 'the Imprimir link is shown off-print');
       assert.strictEqual(await page.locator('.print-link a').textContent(), 'Versión para imprimir', 'the link label');
       assert.strictEqual(await page.locator('.print-link a').getAttribute('href'), '/sopa-de-metros.pdf', 'links to the committed PDF');
+      assert.strictEqual(await page.locator('.print-link a').getAttribute('download'), 'sopa-de-metros.pdf', 'prompts a download, not an in-tab open');
       assert.strictEqual(errors.length, 0, 'no page errors: ' + errors.join('; '));
     } finally {
       await context.close();

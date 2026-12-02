@@ -194,6 +194,16 @@
          1.1rem side padding would indent them past the title). */
       :root[data-print] #pistas-group .clue-group__title { padding-left: 0; }
 
+      /* The game URL footer - only on the printed sheet, centered. */
+      .print-url { display: none; }
+      :root[data-print] .print-url {
+        display: block;
+        text-align: center;
+        color: var(--ink-soft);
+        font-size: 0.85rem;
+        margin: 0.9rem 0 0;
+      }
+
       /* Two numbered lists, each under its own small header: "Pistas"
          (hints still to find, one line each) and "Respuestas" (solved
          stations, two lines each: its lines + name, then the meaning). A
@@ -431,6 +441,9 @@
       </div>
 
       <p class="credit"></p>
+      <!-- Shown only in ?print (see [data-print] styles): the game's URL,
+           centered, as the printed sheet's footer. -->
+      <p class="print-url" aria-hidden="true">metrordle.com/sopa-de-metros/</p>
     </div>
 
     <script src="/vendor/firebase/firebase-app-compat.js"></script>

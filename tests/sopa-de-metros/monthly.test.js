@@ -63,6 +63,7 @@ async function main() {
       await page.waitForTimeout(150);
       assert.strictEqual(await page.locator('#progress-count').textContent(), '10 / 10');
       assert.strictEqual(await page.locator('#win-notice').evaluate((el) => el.hidden), false, 'win banner shows');
+      assert.strictEqual(await page.locator('.print-url').evaluate((el) => getComputedStyle(el).display), 'none', 'the URL footer is hidden off-print');
       assert.strictEqual(errors.length, 0, 'no page errors: ' + errors.join('; '));
     } finally {
       await context.close();
@@ -187,6 +188,8 @@ async function main() {
       assert.strictEqual(await page.locator('.board').evaluate((el) => el.hidden), false, 'board still shown');
       assert.strictEqual(await page.locator('.cell').count(), 144, 'full grid');
       assert.strictEqual(await page.locator('#pistas-group').evaluate((el) => getComputedStyle(el).gridColumnStart), '2', 'clues in the right column');
+      assert.strictEqual(await displayNone('.print-url'), false, 'the game URL footer is shown in print');
+      assert.ok((await page.locator('.print-url').textContent()).indexOf('metrordle.com/sopa-de-metros') !== -1, 'URL footer reads the game URL');
       assert.strictEqual(errors.length, 0, 'no page errors: ' + errors.join('; '));
     } finally {
       await context.close();

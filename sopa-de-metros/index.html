@@ -154,7 +154,11 @@
          chrome, progress bar, intro paragraphs and leaderboard removed. Not
          gated behind a width (A4/Letter are narrower than the 900px desktop
          breakpoint), so it establishes its own two columns. */
-      :root[data-print] .brand,
+      /* Keep the top-left branding (logo + name); hide only the right-hand
+         toolbar icons (theme toggle, refresh, gear - injected into
+         .toolbar-tools by initToolbar), plus the progress bar, intro
+         paragraphs, leaderboard and footer. */
+      :root[data-print] .toolbar-tools,
       :root[data-print] .progress,
       :root[data-print] .dek,
       :root[data-print] #leaderboard,

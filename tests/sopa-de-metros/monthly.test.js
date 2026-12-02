@@ -176,7 +176,10 @@ async function main() {
     const { context, page, errors } = await open('/sopa-de-metros/?print&date=2026-12-15');
     try {
       const displayNone = (sel) => page.locator(sel).first().evaluate((el) => getComputedStyle(el).display === 'none');
-      assert.strictEqual(await displayNone('.brand'), true, 'toolbar hidden');
+      assert.strictEqual(await displayNone('.toolbar-tools'), true, 'right-hand toolbar icons hidden');
+      // The top-left branding stays.
+      assert.strictEqual(await displayNone('.brand'), false, 'branding bar kept');
+      assert.strictEqual(await displayNone('.brand__text'), false, 'branding name kept');
       assert.strictEqual(await displayNone('.progress'), true, 'progress hidden');
       assert.strictEqual(await displayNone('.dek'), true, 'intro paragraphs hidden');
       assert.strictEqual(await displayNone('#leaderboard'), true, 'leaderboard hidden');

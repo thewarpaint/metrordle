@@ -148,8 +148,9 @@
 
   The repo also carries **`sopa-de-metros.pdf`** (root) - the committed
   current-month export, served at `/sopa-de-metros.pdf` and linked from the
-  page by an **"Imprimir"** footer link (`.print-link`, web-only; hidden in
-  `?print`). **Regenerate it when the month's board changes:**
+  page by a **"Versión para imprimir"** link in the header, above the intro
+  paragraphs (`.print-link`, web-only; hidden in `?print`). **Regenerate it
+  when the month's board changes:**
   `node scripts/sopa-pdf.js --out sopa-de-metros.pdf`, then commit the PDF -
   this `--out` path is deliberately not the gitignored `sopa-de-metros-*.pdf`
   pattern.

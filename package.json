@@ -9,6 +9,7 @@
     "firebase": "10.13.0"
   },
   "scripts": {
-    "vendor:firebase": "mkdir -p vendor/firebase && cp node_modules/firebase/firebase-app-compat.js node_modules/firebase/firebase-firestore-compat.js vendor/firebase/ && echo 'Vendored firebase-app-compat.js + firebase-firestore-compat.js into vendor/firebase/ - remember to bump CACHE_NAME in sw.js.'"
+    "vendor:firebase": "mkdir -p vendor/firebase && cp node_modules/firebase/firebase-app-compat.js node_modules/firebase/firebase-firestore-compat.js vendor/firebase/ && echo 'Vendored firebase-app-compat.js + firebase-firestore-compat.js into vendor/firebase/ - remember to bump CACHE_NAME in sw.js.'",
+    "sopa:pdf": "node scripts/sopa-pdf.js"
   }
 }

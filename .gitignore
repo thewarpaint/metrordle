@@ -4,6 +4,9 @@ tests/node_modules/
 .firebase/
 firebase-debug.log
 
+# Generated puzzle PDFs (scripts/sopa-pdf.js) - artifacts, not source.
+sopa-de-metros-*.pdf
+
 # Yarn Berry (node-modules linker, no Zero-Installs): keep the repo free of
 # the cache/state dirs. The binary comes from Corepack via packageManager.
 .yarn/*

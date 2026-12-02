@@ -121,3 +121,27 @@
   player with no site-wide alias, so they can claim their spot; a request-id
   guard keeps a slow fetch from painting over the refresh `submitScore()`
   fires on a successful write.
+
+## Desktop layout, print view & PDF export
+
+  At `min-width: 900px` the page becomes a **two-column** layout (`.sign`
+  grid): the letter grid on the left, the title + instructions + progress on
+  the right, with the clue lists / leaderboard / references full-width below.
+
+  **`?print`** sets `data-print` on `<html>` (before first paint, next to the
+  theme snippet) for a clean, paper-friendly view: it hides the right-hand
+  toolbar icons (`.toolbar-tools` - theme/refresh/gear; the left-hand branding
+  stays), the progress bar, the two intro paragraphs, the leaderboard and the
+  footer, and moves the **Pistas** clue list into the right column beside the
+  title. These `[data-print]` styles aren't gated behind the 900px breakpoint
+  (A4/Letter are narrower), so they set up their own two columns.
+
+  **`scripts/sopa-pdf.js`** (`yarn sopa:pdf`, or `node scripts/sopa-pdf.js`)
+  renders that print view to a **Letter, landscape** PDF via headless Chromium
+  (Playwright - the same dependency the test suite uses). It serves the repo
+  over a throwaway static server (the page uses absolute asset paths) with
+  `/vendor/firebase/*` withheld so `firebase` stays undefined (no leaderboard
+  in print anyway), drives `/sopa-de-metros/?print&date=<month>`, and prints.
+  Defaults to the current month; `--month YYYY-MM` picks another (a month with
+  no `MONTHLY_PUZZLES` entry errors out rather than printing the "sin reto"
+  state), `--out` sets the file. Output PDFs are gitignored.

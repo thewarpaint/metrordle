@@ -172,6 +172,24 @@ async function main() {
     }
   });
 
+  test("?print hides the chrome/progress/intro/leaderboard and moves the clues to the right column", async () => {
+    const { context, page, errors } = await open('/sopa-de-metros/?print&date=2026-12-15');
+    try {
+      const displayNone = (sel) => page.locator(sel).first().evaluate((el) => getComputedStyle(el).display === 'none');
+      assert.strictEqual(await displayNone('.brand'), true, 'toolbar hidden');
+      assert.strictEqual(await displayNone('.progress'), true, 'progress hidden');
+      assert.strictEqual(await displayNone('.dek'), true, 'intro paragraphs hidden');
+      assert.strictEqual(await displayNone('#leaderboard'), true, 'leaderboard hidden');
+      // The puzzle itself still renders, with the clues in the right column.
+      assert.strictEqual(await page.locator('.board').evaluate((el) => el.hidden), false, 'board still shown');
+      assert.strictEqual(await page.locator('.cell').count(), 144, 'full grid');
+      assert.strictEqual(await page.locator('#pistas-group').evaluate((el) => getComputedStyle(el).gridColumnStart), '2', 'clues in the right column');
+      assert.strictEqual(errors.length, 0, 'no page errors: ' + errors.join('; '));
+    } finally {
+      await context.close();
+    }
+  });
+
   const failed = await runAll();
   await browser.close();
   server.stop();

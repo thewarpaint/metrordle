@@ -37,6 +37,14 @@
             document.documentElement.setAttribute('data-theme', mode);
           }
         } catch (e) {}
+        // ?print renders the clean paper layout (see the [data-print] styles):
+        // grid left, title + clues right, with the chrome/progress/intro/
+        // leaderboard removed. Set before first paint so there's no flash.
+        try {
+          if (new URLSearchParams(location.search).has('print')) {
+            document.documentElement.setAttribute('data-print', 'true');
+          }
+        } catch (e) {}
       })();
     </script>
 
@@ -140,6 +148,42 @@
         .sign > #leaderboard,
         .sign > #refs-group { grid-column: 1 / -1; }
       }
+
+      /* Print mode (?print): a clean, paper-friendly layout for the PDF export
+         - grid on the left, title + clues on the right - with the interactive
+         chrome, progress bar, intro paragraphs and leaderboard removed. Not
+         gated behind a width (A4/Letter are narrower than the 900px desktop
+         breakpoint), so it establishes its own two columns. */
+      :root[data-print] .brand,
+      :root[data-print] .progress,
+      :root[data-print] .dek,
+      :root[data-print] #leaderboard,
+      :root[data-print] .credit { display: none !important; }
+
+      :root[data-print] .wrap { max-width: 54rem; }
+      :root[data-print] .sign {
+        display: grid;
+        grid-template-columns: 26rem minmax(0, 1fr);
+        column-gap: 1.6rem;
+        align-items: start;
+      }
+      :root[data-print] .board {
+        grid-column: 1;
+        grid-row: 1 / span 99;
+        align-self: start;
+        padding: 1.1rem 0;
+      }
+      :root[data-print] .sign__head {
+        grid-column: 2;
+        grid-row: 1;
+        padding: 1.1rem 1.1rem 0.4rem 0;
+      }
+      :root[data-print] #pistas-group { grid-column: 2; grid-row: 2; }
+      :root[data-print] #respuestas-group { grid-column: 2; grid-row: 3; }
+      :root[data-print] #refs-group { grid-column: 2; grid-row: 4; }
+      /* Left-align the clue header/list with the title above (the default
+         1.1rem side padding would indent them past the title). */
+      :root[data-print] #pistas-group .clue-group__title { padding-left: 0; }
 
       /* Two numbered lists, each under its own small header: "Pistas"
          (hints still to find, one line each) and "Respuestas" (solved

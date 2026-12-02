@@ -63,6 +63,7 @@ async function main() {
       await page.waitForTimeout(150);
       assert.strictEqual(await page.locator('#progress-count').textContent(), '10 / 10');
       assert.strictEqual(await page.locator('#win-notice').evaluate((el) => el.hidden), false, 'win banner shows');
+      assert.strictEqual(await page.locator('.print-url').evaluate((el) => getComputedStyle(el).display), 'none', 'the URL footer is hidden off-print');
       assert.strictEqual(errors.length, 0, 'no page errors: ' + errors.join('; '));
     } finally {
       await context.close();
@@ -166,6 +167,29 @@ async function main() {
       // No site-wide alias in a fresh context -> the claim-your-spot input appears.
       assert.strictEqual(await page.locator('#leaderboard-alias-row').evaluate((el) => el.hidden), false, 'alias row shown after solving');
       assert.strictEqual(await page.locator('#leaderboard-alias-row input').count(), 1, 'alias input present');
+      assert.strictEqual(errors.length, 0, 'no page errors: ' + errors.join('; '));
+    } finally {
+      await context.close();
+    }
+  });
+
+  test("?print hides the chrome/progress/intro/leaderboard and moves the clues to the right column", async () => {
+    const { context, page, errors } = await open('/sopa-de-metros/?print&date=2026-12-15');
+    try {
+      const displayNone = (sel) => page.locator(sel).first().evaluate((el) => getComputedStyle(el).display === 'none');
+      assert.strictEqual(await displayNone('.toolbar-tools'), true, 'right-hand toolbar icons hidden');
+      // The top-left branding stays.
+      assert.strictEqual(await displayNone('.brand'), false, 'branding bar kept');
+      assert.strictEqual(await displayNone('.brand__text'), false, 'branding name kept');
+      assert.strictEqual(await displayNone('.progress'), true, 'progress hidden');
+      assert.strictEqual(await displayNone('.dek'), true, 'intro paragraphs hidden');
+      assert.strictEqual(await displayNone('#leaderboard'), true, 'leaderboard hidden');
+      // The puzzle itself still renders, with the clues in the right column.
+      assert.strictEqual(await page.locator('.board').evaluate((el) => el.hidden), false, 'board still shown');
+      assert.strictEqual(await page.locator('.cell').count(), 144, 'full grid');
+      assert.strictEqual(await page.locator('#pistas-group').evaluate((el) => getComputedStyle(el).gridColumnStart), '2', 'clues in the right column');
+      assert.strictEqual(await displayNone('.print-url'), false, 'the game URL footer is shown in print');
+      assert.ok((await page.locator('.print-url').textContent()).indexOf('metrordle.com/sopa-de-metros') !== -1, 'URL footer reads the game URL');
       assert.strictEqual(errors.length, 0, 'no page errors: ' + errors.join('; '));
     } finally {
       await context.close();

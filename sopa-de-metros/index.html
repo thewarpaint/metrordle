@@ -37,6 +37,14 @@
             document.documentElement.setAttribute('data-theme', mode);
           }
         } catch (e) {}
+        // ?print renders the clean paper layout (see the [data-print] styles):
+        // grid left, title + clues right, with the chrome/progress/intro/
+        // leaderboard removed. Set before first paint so there's no flash.
+        try {
+          if (new URLSearchParams(location.search).has('print')) {
+            document.documentElement.setAttribute('data-print', 'true');
+          }
+        } catch (e) {}
       })();
     </script>
 
@@ -119,6 +127,96 @@
       .cell--found.cell--sel {
         background: var(--line);
       }
+
+      /* Desktop: letter grid on the left, title + instructions on the right,
+         with the rest (clues, leaderboard, references) full-width below. The
+         narrow single-column card is the mobile default; this only kicks in
+         once there's room for two columns. */
+      @media (min-width: 900px) {
+        .wrap { max-width: 54rem; }
+        .sign {
+          display: grid;
+          grid-template-columns: 26rem minmax(0, 1fr);
+          column-gap: 1.6rem;
+          align-items: start;
+        }
+        /* The board fills the left column (spanning the right column's rows);
+           the title, clues, leaderboard and references stack on the right. */
+        .board {
+          grid-column: 1;
+          grid-row: 1 / span 99;
+          align-self: start;
+          padding: 1.1rem 0;
+        }
+        .sign__head { grid-column: 2; padding: 1.1rem 1.1rem 0.4rem 0; }
+        .sign > .actions,
+        .sign > #pistas-group,
+        .sign > #respuestas-group,
+        .sign > #leaderboard,
+        .sign > #refs-group { grid-column: 2; }
+        /* Left-align the clue headers with the title above them. */
+        #pistas-group .clue-group__title,
+        #respuestas-group .clue-group__title { padding-left: 0; }
+      }
+
+      /* Print mode (?print): a clean, paper-friendly layout for the PDF export
+         - grid on the left, title + clues on the right - with the interactive
+         chrome, progress bar, intro paragraphs and leaderboard removed. Not
+         gated behind a width (A4/Letter are narrower than the 900px desktop
+         breakpoint), so it establishes its own two columns. */
+      /* Keep the top-left branding (logo + name); hide only the right-hand
+         toolbar icons (theme toggle, refresh, gear - injected into
+         .toolbar-tools by initToolbar), plus the progress bar, intro
+         paragraphs, leaderboard and footer. */
+      :root[data-print] .toolbar-tools,
+      :root[data-print] .progress,
+      :root[data-print] .dek,
+      :root[data-print] #leaderboard,
+      :root[data-print] .credit { display: none !important; }
+
+      /* Flat white page for print/PDF (drop the dotted paper texture). */
+      :root[data-print] body { background: #fff; background-image: none; }
+
+      :root[data-print] .wrap { max-width: 54rem; }
+      :root[data-print] .sign {
+        display: grid;
+        grid-template-columns: 26rem minmax(0, 1fr);
+        column-gap: 1.6rem;
+        align-items: start;
+      }
+      /* Inset the grid from the card's left edge, matching its (equal)
+         top and bottom margins. */
+      :root[data-print] .board {
+        grid-column: 1;
+        grid-row: 1 / span 99;
+        align-self: start;
+        padding: 1.1rem 0 1.1rem 1.1rem;
+      }
+      :root[data-print] .sign__head {
+        grid-column: 2;
+        grid-row: 1;
+        padding: 1.1rem 1.1rem 0.4rem 0;
+      }
+      :root[data-print] #pistas-group { grid-column: 2; grid-row: 2; }
+      :root[data-print] #respuestas-group { grid-column: 2; grid-row: 3; }
+      :root[data-print] #refs-group { grid-column: 2; grid-row: 4; }
+      /* Left-align the clue header/list with the title above (the default
+         1.1rem side padding would indent them past the title). */
+      :root[data-print] #pistas-group .clue-group__title { padding-left: 0; }
+
+      /* The game URL footer - only on the printed sheet, centered. */
+      .print-url { display: none; }
+      :root[data-print] .print-url {
+        display: block;
+        text-align: center;
+        color: var(--ink-soft);
+        font-size: 0.85rem;
+        margin: 0.9rem 0 0;
+      }
+
+      /* A touch smaller title, and center the sheet vertically in the page. */
+      :root[data-print] #game-title { font-size: 1.6rem; }
+      :root[data-print] body { align-items: center; }
 
       /* Two numbered lists, each under its own small header: "Pistas"
          (hints still to find, one line each) and "Respuestas" (solved
@@ -357,6 +455,9 @@
       </div>
 
       <p class="credit"></p>
+      <!-- Shown only in ?print (see [data-print] styles): the game's URL,
+           centered, as the printed sheet's footer. -->
+      <p class="print-url" aria-hidden="true">metrordle.com/sopa-de-metros/</p>
     </div>
 
     <script src="/vendor/firebase/firebase-app-compat.js"></script>

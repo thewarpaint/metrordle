@@ -164,6 +164,9 @@
       :root[data-print] #leaderboard,
       :root[data-print] .credit { display: none !important; }
 
+      /* Flat white page for print/PDF (drop the dotted paper texture). */
+      :root[data-print] body { background: #fff; background-image: none; }
+
       :root[data-print] .wrap { max-width: 54rem; }
       :root[data-print] .sign {
         display: grid;
@@ -171,11 +174,13 @@
         column-gap: 1.6rem;
         align-items: start;
       }
+      /* Inset the grid from the card's left edge, matching its (equal)
+         top and bottom margins. */
       :root[data-print] .board {
         grid-column: 1;
         grid-row: 1 / span 99;
         align-self: start;
-        padding: 1.1rem 0;
+        padding: 1.1rem 0 1.1rem 1.1rem;
       }
       :root[data-print] .sign__head {
         grid-column: 2;

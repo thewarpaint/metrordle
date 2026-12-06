@@ -182,6 +182,7 @@
   .seg button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
   .hint { font-size: .85rem; color: var(--muted); margin: .7rem 0 .2rem; min-height: 1.3em; }
+  .saved-note { font-size: .74rem; color: var(--muted); margin: .6rem 0 0; font-variant-numeric: tabular-nums; }
   .hint b { color: var(--ink); font-weight: 600; }
 
   .toolbar { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .7rem; }
@@ -305,8 +306,10 @@
           <button class="btn" id="fill" type="button">Rellenar vacíos</button>
           <button class="btn" id="clear" type="button">Vaciar tablero</button>
           <button class="btn" id="undo" type="button">Deshacer</button>
+          <button class="btn" id="redo" type="button">Rehacer</button>
           <button class="btn danger" id="unplace" type="button" hidden>Quitar del tablero</button>
         </div>
+        <p class="saved-note" id="saved-note">Se guarda automáticamente en este navegador.</p>
       </div>
 
       <div class="card">
@@ -346,7 +349,7 @@
 
   var GRID = 12, SHADES = 4, BLANK = '';
   var STORE_KEY = 'sopa-editor-v2';
-  var STATE_VERSION = 1;
+  var STATE_VERSION = 2;
 
   // Metro lines from the game's MetroShared.LINES (id, color, text, stations).
   var LINES = [
@@ -408,11 +411,10 @@
   var anchor = null;           // {r,c} first placement click
   var swapAnchor = null;       // {r,c} first swap click
   var hoverPreview = null;     // array of "r,c" cells to preview, or null
-  var undoStack = [];
+  var past = [], future = [];  // undo / redo stacks of full-state snapshots
   var addLines = [];           // lines toggled in the add form
 
   function boardToRows(b) { return b.map(function (r) { return r.join(''); }); }
-  function cloneBoard(b) { return b.map(function (r) { return r.slice(); }); }
 
   // --- Solver (same search as the game) ------------------------------------
   function findWord(b, word) {
@@ -478,8 +480,48 @@
       cellUse: cellUse, foundCount: foundIdx.length, overflow: col.overflow };
   }
 
+  // --- History (full-state snapshots: board + words) -----------------------
+  // Blank cells serialize as '·' so every stored row stays 12 chars wide
+  // (an empty blank would collapse the row and fail the length check on load).
+  var HISTORY_CAP = 100;
+  function rowsForStore(b) { return b.map(function (r) { return r.map(function (ch) { return ch || '·'; }).join(''); }); }
+  function rowsFromStore(rows) { return rows.map(function (r) { return r.split('').map(function (ch) { return /[A-Z]/.test(ch) ? ch : BLANK; }); }); }
+  function cloneWords(ws) { return ws.map(function (w) { return { word: w.word, lines: w.lines.slice() }; }); }
+  function snapshot() { return { rows: rowsForStore(board), words: cloneWords(words) }; }
+  function validSnap(s) {
+    return s && Array.isArray(s.rows) && s.rows.length === GRID &&
+      s.rows.every(function (r) { return typeof r === 'string' && r.length === GRID; }) && Array.isArray(s.words);
+  }
+  function applySnapshot(s) {
+    board = rowsFromStore(s.rows);
+    words = s.words.filter(function (w) { return w && typeof w.word === 'string'; })
+      .map(function (w) { return { word: norm(w.word), lines: Array.isArray(w.lines) ? w.lines.slice() : [] }; });
+  }
+  // Snapshot the current state before a mutation; a fresh action drops redo.
+  function pushHistory() { past.push(snapshot()); if (past.length > HISTORY_CAP) past.shift(); future = []; }
+  function undo() {
+    if (!past.length) return;
+    future.push(snapshot());
+    applySnapshot(past.pop());
+    selected = -1; anchor = null; swapAnchor = null; hoverPreview = null;
+    elHint.textContent = 'Acción deshecha.';
+    save(); render();
+  }
+  function redo() {
+    if (!future.length) return;
+    past.push(snapshot());
+    applySnapshot(future.pop());
+    selected = -1; anchor = null; swapAnchor = null; hoverPreview = null;
+    elHint.textContent = 'Acción rehecha.';
+    save(); render();
+  }
+  function updateHistoryButtons() {
+    elUndo.disabled = past.length === 0;
+    elUndo.textContent = past.length ? 'Deshacer (' + past.length + ')' : 'Deshacer';
+    if (elRedo) elRedo.disabled = future.length === 0;
+  }
+
   // --- Mutations -----------------------------------------------------------
-  function pushUndo() { undoStack.push(cloneBoard(board)); if (undoStack.length > 60) undoStack.shift(); }
 
   // Line from a->b: valid if straight (one of 8 dirs) and the right length.
   function lineBetween(a, b, len) {
@@ -506,7 +548,6 @@
   }
 
   function placeWord(idx, cells) {
-    pushUndo();
     var word = words[idx].word;
     for (var k = 0; k < cells.length; k++) board[cells[k][0]][cells[k][1]] = word.charAt(k);
   }
@@ -515,7 +556,6 @@
   function removeWordFromBoard(idx, model) {
     var cells = model.located[idx];
     if (!cells) return;
-    pushUndo();
     cells.forEach(function (cell) {
       var key = cell[0] + ',' + cell[1];
       if ((model.cellUse[key] || 0) <= 1) board[cell[0]][cell[1]] = BLANK;
@@ -527,24 +567,23 @@
     return -1;
   }
 
-  // --- Persistence ---------------------------------------------------------
+  // --- Persistence (autosaves the board, words, month + undo/redo history) --
   function save() {
     try {
       localStorage.setItem(STORE_KEY, JSON.stringify({
-        v: STATE_VERSION, rows: boardToRows(board), words: words,
+        v: STATE_VERSION, cur: snapshot(), past: past, future: future,
         month: elMonth ? elMonth.value : '2027-01'
       }));
-    } catch (e) {}
+      if (elSaved) elSaved.textContent = 'Guardado ' + new Date().toLocaleTimeString('es-MX');
+    } catch (e) {
+      if (elSaved) elSaved.textContent = 'No se pudo guardar en este navegador';
+    }
   }
-  function validState(d) {
-    return d && d.v === STATE_VERSION && Array.isArray(d.rows) && d.rows.length === GRID &&
-      d.rows.every(function (r) { return typeof r === 'string' && r.length === GRID; }) &&
-      Array.isArray(d.words);
-  }
+  function validState(d) { return d && d.v === STATE_VERSION && validSnap(d.cur); }
   function applyState(d) {
-    board = d.rows.map(function (r) { return r.split('').map(function (ch) { return /[A-Z]/.test(ch) ? ch : BLANK; }); });
-    words = d.words.filter(function (w) { return w && typeof w.word === 'string'; })
-      .map(function (w) { return { word: norm(w.word), lines: Array.isArray(w.lines) ? w.lines.slice() : [] }; });
+    applySnapshot(d.cur);
+    past = Array.isArray(d.past) ? d.past.filter(validSnap) : [];
+    future = Array.isArray(d.future) ? d.future.filter(validSnap) : [];
     if (d.month && elMonth) elMonth.value = d.month;
   }
 
@@ -558,6 +597,8 @@
   var elExportStatus = document.getElementById('export-status');
   var elLive = document.getElementById('live');
   var elUndo = document.getElementById('undo');
+  var elRedo = document.getElementById('redo');
+  var elSaved = document.getElementById('saved-note');
   var elUnplace = document.getElementById('unplace');
   var elMonth = document.getElementById('monthkey');
   var elChips = document.getElementById('line-chips');
@@ -624,7 +665,7 @@
 
     // Unplace button (only when a placed word is selected)
     elUnplace.hidden = !(selected >= 0 && model.located[selected]);
-    elUndo.disabled = undoStack.length === 0;
+    updateHistoryButtons();
 
     renderExport(model);
   }
@@ -707,6 +748,7 @@
     }
     var bad = conflictCells(cells, word);
     if (bad.length) { elHint.textContent = 'Choca con otra letra ahí. Prueba otro lugar.'; return; }
+    pushHistory();
     placeWord(selected, cells);
     anchor = null;
     announce(word + ' colocada.');
@@ -724,7 +766,7 @@
       render(); return;
     }
     if (swapAnchor.r === r && swapAnchor.c === c) { swapAnchor = null; elHint.textContent = 'Intercambio cancelado.'; render(); return; }
-    pushUndo();
+    pushHistory();
     var a = board[swapAnchor.r][swapAnchor.c], b = board[r][c];
     board[swapAnchor.r][swapAnchor.c] = b; board[r][c] = a;
     announce('Intercambiadas ' + (a || 'vacía') + ' y ' + (b || 'vacía'));
@@ -781,6 +823,7 @@
   });
 
   function deleteWord(i) {
+    pushHistory();
     var model = solve();
     removeWordFromBoard(i, model);     // free its unique cells
     words.splice(i, 1);
@@ -794,6 +837,7 @@
     if (selected < 0) return;
     var model = solve();
     if (!model.located[selected]) return;
+    pushHistory();
     removeWordFromBoard(selected, model);
     anchor = null; mode = 'place'; syncMode();
     elHint.innerHTML = '<b>' + words[selected].word + '</b> fuera del tablero. Toca su casilla inicial para recolocarla.';
@@ -805,7 +849,7 @@
     var blanks = [];
     for (var r = 0; r < GRID; r++) for (var c = 0; c < GRID; c++) if (board[r][c] === BLANK) blanks.push([r, c]);
     if (!blanks.length) { elHint.textContent = 'No hay casillas vacías.'; return; }
-    pushUndo();
+    pushHistory();
     // Weight the random fill toward the letters the words use, so filler blends in.
     var pool = '';
     words.forEach(function (w) { pool += w.word; });
@@ -816,7 +860,7 @@
   });
 
   document.getElementById('clear').addEventListener('click', function () {
-    pushUndo();
+    pushHistory();
     board = [];
     for (var r = 0; r < GRID; r++) { var row = []; for (var c = 0; c < GRID; c++) row.push(BLANK); board.push(row); }
     anchor = null; swapAnchor = null;
@@ -824,12 +868,15 @@
     save(); render();
   });
 
-  elUndo.addEventListener('click', function () {
-    if (!undoStack.length) return;
-    board = undoStack.pop();
-    anchor = null; swapAnchor = null; hoverPreview = null;
-    elHint.textContent = 'Deshecho.';
-    save(); render();
+  elUndo.addEventListener('click', undo);
+  elRedo.addEventListener('click', redo);
+  // Ctrl/Cmd+Z undo, Ctrl/Cmd+Shift+Z (or Ctrl+Y) redo - unless typing a field.
+  document.addEventListener('keydown', function (e) {
+    var t = e.target, typing = t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA');
+    if (typing || !(e.ctrlKey || e.metaKey)) return;
+    var k = e.key.toLowerCase();
+    if (k === 'z' && !e.shiftKey) { e.preventDefault(); undo(); }
+    else if ((k === 'z' && e.shiftKey) || k === 'y') { e.preventDefault(); redo(); }
   });
 
   // --- Mode switch ---------------------------------------------------------
@@ -890,6 +937,7 @@
     var w = norm(elStationInput.value);
     if (!w) { elHint.textContent = 'Escribe el nombre de una estación.'; elStationInput.focus(); return; }
     if (words.some(function (x) { return x.word === w; })) { elHint.textContent = '"' + w + '" ya está en la lista.'; return; }
+    pushHistory();
     words.push({ word: w, lines: addLines.slice() });
     elStationInput.value = ''; addLines = []; addLinesUntouched = true; syncChips(); refreshPreview();
     elHint.innerHTML = 'Añadí <b>' + w + '</b>. Selecciónala para colocarla.';

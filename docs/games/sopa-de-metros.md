@@ -197,6 +197,10 @@
   **exports the full `MONTHLY_PUZZLES['YYYY-MM']` entry** - the grid plus a
   `words` scaffold (`word` + `lineIds` + a `senses` stub) and an empty
   `references: []` - leaving the meanings, etymologies and references to be
-  filled in by hand. The in-progress board autosaves to `localStorage`
-  (`sopa-editor-v2`, one slot), so it survives a reload and can be tweaked
-  later.
+  filled in by hand. Every action **autosaves** to `localStorage`
+  (`sopa-editor-v2`, one slot) - the board, word list, month key and the
+  **undo/redo history** - so a reload (or coming back later) restores exactly
+  where you left off, undo included. **Deshacer/Rehacer** (also Ctrl/Cmd+Z and
+  Ctrl/Cmd+Shift+Z) step through recent actions - placements, swaps, fills,
+  word adds/removes - as full-state snapshots. Blank cells serialize as `·` so
+  a half-built board stores at full 12-char width.

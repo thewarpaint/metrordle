@@ -172,3 +172,31 @@
   `node scripts/sopa-pdf.js --out sopa-de-metros.pdf`, then commit the PDF -
   this `--out` path is deliberately not the gitignored `sopa-de-metros-*.pdf`
   pattern.
+
+## Board editor (`/sopa-de-metros/editor/`)
+
+  An **internal authoring tool** for building a month's board, at
+  `sopa-de-metros/editor/index.html`. `noindex`, unlinked, and deliberately
+  **self-contained** (its own inline CSS/JS, a tighter CSP with no gstatic/
+  googleapis, and its own copy of the Metro line table mirroring
+  `MetroShared.LINES`) - it loads **neither `shared.css`/`shared.js` nor
+  Firebase**, so it's independent of the game runtime and not precached (no
+  `CACHE_NAME` coupling). It only shares the pre-paint theme snippet, so it
+  follows the site's light/dark choice.
+
+  Flow: define the month's **stations** (a datalist autocompletes real station
+  names and auto-fills their line ids; names are normalized to the uppercase,
+  accent-free grid form), **place** each on an empty 12×12 grid by tapping a
+  start then an end cell (a hover preview shows the path, red on a letter
+  collision; crossing words share cells), **Rellenar vacíos** fills the rest
+  with random letters weighted toward the words' own letters, and
+  **Intercambiar** swaps two letters for fine-tuning. The same solver,
+  8-direction `findWord` and Welsh-Powell `colorWords` as the game drive the
+  live found/missing state and shading, so a **validation pill** mirrors the
+  game's load guards (all placed, no blanks, ≤4 shades, valid `YYYY-MM`). It
+  **exports the full `MONTHLY_PUZZLES['YYYY-MM']` entry** - the grid plus a
+  `words` scaffold (`word` + `lineIds` + a `senses` stub) and an empty
+  `references: []` - leaving the meanings, etymologies and references to be
+  filled in by hand. The in-progress board autosaves to `localStorage`
+  (`sopa-editor-v2`, one slot), so it survives a reload and can be tweaked
+  later.

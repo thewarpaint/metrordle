@@ -16,24 +16,38 @@
 ## Monthly cadence & materialized config
 
   Unlike the daily games, Sopa de metros runs **one curated board per
-  calendar month**. There is **no runtime board generator and no seed**:
-  each month's puzzle is a fully **materialized 12×12 letter grid** (12
-  strings of 12 chars) stored in the page's `MONTHLY_PUZZLES` map, keyed by
-  `'YYYY-MM'`. The active month is `getDateKey(getEffectiveToday())`'s
-  `YYYY-MM` prefix (so `?date=` still previews other months), and the `<h1>`
-  title derives from it (`Sopa de metros: <mes>`). **To add a month, drop
-  its grid into `MONTHLY_PUZZLES`** - that map is the sole source of truth
-  for which months have a challenge.
-  - A month **with no entry** (or whose grid is missing a word) renders the
-    **"sin reto" state**: the board, progress, clue lists, actions, subtitle
-    and intro paragraphs are hidden and a `.notice--info` ("Reto no
-    disponible") says the challenge isn't ready yet. **Under `?debug=true`
-    the game is always shown** - an
-    unconfigured active month falls back to the newest configured month
-    (`latestConfiguredMonth()`) so the board can still be exercised.
-  - The 10 `WORD_POOL` stations are **located in the stored grid at load**
-    (`locateWords()`/`findWord()` scan the 8 directions), returning each
-    word's cells in `WORD_POOL` order - this drives the found-cell shade
+  calendar month**, and each month features its **own set of stations** (not
+  the same words rearranged). There is **no runtime board generator and no
+  seed**: the page's `MONTHLY_PUZZLES` map, keyed by `'YYYY-MM'`, holds one
+  entry per month, and **that entry is the sole source of truth for
+  everything month-specific** - nothing month-specific is hardcoded elsewhere
+  in the page. Each entry carries:
+  - `grid` - a fully **materialized 12×12 letter grid** (12 strings of 12
+    chars) with the month's words hidden in it.
+  - `words` - the stations hidden in that grid (the clue data: `word`,
+    `lineIds`, and one or more `senses` of `{ meaning, etym, ref }`; see
+    "Clues, meanings & references" below).
+  - `references` - the authoritative sources for this month's stations, keyed
+    by the `ref` index each sense cites (see below).
+  - `celebration.glyphs` *(optional)* - the win-burst emoji for the month
+    (December's are festive: 🎄 🎁 ⛄ ❄️ ⭐ 🔔); omit it to fall back to the
+    page-level `DEFAULT_GLYPHS` (a neutral 🎉 ✨ 🎊 🚇 ⭐ set).
+
+  The active month is `getDateKey(getEffectiveToday())`'s `YYYY-MM` prefix (so
+  `?date=` still previews other months), and the `<h1>` title derives from it
+  (`Sopa de metros: <mes>`, via the shared `MONTH_NAMES`). **To add a month,
+  drop a new entry into `MONTHLY_PUZZLES`** with its own grid, words and
+  references.
+  - A month **with no entry** (or whose grid/words are missing or a word
+    isn't present) renders the **"sin reto" state**: the board, progress,
+    clue lists, actions, subtitle and intro paragraphs are hidden and a
+    `.notice--info` ("Reto no disponible") says the challenge isn't ready yet.
+    **Under `?debug=true` the game is always shown** - an unconfigured active
+    month falls back to the newest configured month (`latestConfiguredMonth()`)
+    so the board can still be exercised.
+  - The month's stations are **located in its grid at load**
+    (`locateWords(grid, words)`/`findWord()` scan the 8 directions), returning
+    each word's cells in config order - this drives the found-cell shade
     coloring (below) and, if any word isn't present, flags the config as
     malformed and falls back to the "sin reto" state rather than rendering
     an unsolvable board. The `.line-bar__badge--sm` roundel a Pistas clue
@@ -69,7 +83,8 @@
   lines, the revealed word, each sense's meaning with a `[n]` **citation
   marker**, and a muted **etymology** breakdown line. A "Referencias" list at
   the page bottom (`renderRefs()`) links the full authoritative source per
-  `[n]` (mostly the Gran Diccionario Náhuatl, IIB-UNAM). Citations, etymology
+  `[n]` from the month's own `references` array (mostly the Gran Diccionario
+  Náhuatl, IIB-UNAM; the array index IS the `[n]`). Citations, etymology
   and the Referencias list are rendered **only for solved stations**, so a
   reference URL (which carries the station name) never reveals an unfound
   word.
@@ -87,10 +102,13 @@
   attempt; re-tapping the live selection cancels it. Progress is a rounded
   "X / 10 palabras" bar; the win banner (`.notice--success`) sits above it.
   Completing the board fires a one-shot celebration (`celebrate()`): a burst
-  of festive glyphs (🎄 🎁 ⛄ ❄️ ⭐ 🔔, a random one per particle, 100
-  particles) erupts from the progress bar over a page-local `.celebration-fx`
-  canvas. It fires only on a live solve (from `markFound`), never on a reload
-  of an already-won board, and honors `MetroShared.prefersReducedMotion()`.
+  of the month's glyphs (its `celebration.glyphs`, or `DEFAULT_GLYPHS`; a
+  random one per particle, 100 particles) erupts from the progress bar over a
+  page-local `.celebration-fx` canvas. The burst physics (`CELEBRATION`:
+  count/force/gravity/spin) are shared across months - only the glyphs are
+  per-month. It fires only on a live solve (from `markFound`), never on a
+  reload of an already-won board, and honors
+  `MetroShared.prefersReducedMotion()`.
 
 ## Leaderboard (data model)
 

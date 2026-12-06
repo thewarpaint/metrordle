@@ -487,10 +487,17 @@
         var MONTH_NAMES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio',
           'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
 
-        // Monthly challenge: one curated board per month, keyed 'YYYY-MM',
-        // stored as a materialized 12x12 letter grid (no seed/generator - the
-        // 10 stations are located in it at load). A month with no entry shows
-        // the "sin reto" state; add a month by dropping its grid in below.
+        // One curated board per month, keyed 'YYYY-MM'. Each entry is the
+        // sole source of truth for its month - nothing month-specific is
+        // hardcoded below. Per entry:
+        //   - grid: materialized 12x12 letter grid; `words` are located in it.
+        //   - words: the hidden stations (uppercase, accent-free). Each has
+        //     `lineIds` (MetroShared.LINES badges) and one or more senses
+        //     { meaning, etym, ref }, `ref` indexing `references`; Culhuacán
+        //     shows why a station can carry more than one.
+        //   - references: source per [n] citation; the array index IS the [n].
+        //   - celebration.glyphs (optional): win-burst emoji, else DEFAULT_GLYPHS.
+        // A month with no entry (or a grid missing a word) shows "sin reto".
         var MONTHLY_PUZZLES = {
           '2026-12': {
             grid: [
@@ -507,67 +514,59 @@
               'MCNBZSMQYPIT',
               'ODPNACAUHLUC',
             ],
+            // Festive December glyphs (otherwise DEFAULT_GLYPHS).
+            celebration: { glyphs: ['🎄', '🎁', '⛄', '❄️', '⭐', '🔔'] },
+            words: [
+              { word: 'ACULCO', lineIds: ['8'], senses: [
+                { meaning: '"En el agua torcida"', etym: 'atl "agua" + coltic "torcido" + -co "lugar"', ref: 0 },
+              ] },
+              { word: 'COYOACAN', lineIds: ['3'], senses: [
+                { meaning: '"Lugar de coyotes"', etym: 'cóyotl "coyote" + -hua "posesivo" + -can "locativo"', ref: 1 },
+              ] },
+              { word: 'CULHUACAN', lineIds: ['12'], senses: [
+                { meaning: '"Cerro torcido"', etym: 'cóltic "cosa torcida, curva" (de colihui "torcerse") + -can "lugar"', ref: 2 },
+                { meaning: '"Lugar de los que veneran a Coltzin"', etym: 'Coltzin "Coltzin, Dios Torcido"; -hua "posesivo" y -can "locativo"', ref: 3 },
+              ] },
+              { word: 'MIXCOAC', lineIds: ['7', '12'], senses: [
+                { meaning: '"Lugar de la serpiente de nubes"', etym: 'mixtli "nube" + coatl "serpiente" + -c "lugar"', ref: 4 },
+              ] },
+              { word: 'MIXIUHCA', lineIds: ['9'], senses: [
+                { meaning: '"Lugar del parto"', etym: 'mixihui "parir, dar a luz" + -can "lugar"', ref: 5 },
+              ] },
+              { word: 'PANTITLAN', lineIds: ['1', '5', '9', 'A'], senses: [
+                { meaning: '"Entre las banderas"', etym: 'pantli "bandera" + -tlan "lugar de, entre"', ref: 6 },
+              ] },
+              { word: 'POPOTLA', lineIds: ['2'], senses: [
+                { meaning: '"Donde abundan los popotes"', etym: 'popotl "popote (planta para escobas)" + -tlan "lugar de"', ref: 7 },
+              ] },
+              { word: 'TACUBA', lineIds: ['2', '7'], senses: [
+                { meaning: 'Del náhuatl Tlacopan, "sobre las varas"', etym: 'tlacotl "vara" + -pan "sobre, en"', ref: 8 },
+              ] },
+              { word: 'TLATELOLCO', lineIds: ['3'], senses: [
+                { meaning: '"En el montículo de tierra"', etym: 'tlatelli "montículo de tierra" + -co "lugar"', ref: 9 },
+              ] },
+              { word: 'ZAPOTITLAN', lineIds: ['12'], senses: [
+                { meaning: '"Donde abundan los zapotes"', etym: 'tzapotl "zapote" + -titlan "entre, junto a"', ref: 10 },
+              ] },
+            ],
+            references: [
+              { label: 'INAH — "Aculco, lugar donde se tuerce el agua"', url: 'https://www.inah.gob.mx/foto-del-dia/aculco-lugar-donde-se-tuerce-el-agua' },
+              { label: 'Gran Diccionario Náhuatl (IIB-UNAM) — coyohuacan', url: 'https://gdn.iib.unam.mx/diccionario/coyohuacan/188807' },
+              { label: 'Gran Diccionario Náhuatl (IIB-UNAM) — colhuacan', url: 'https://gdn.iib.unam.mx/diccionario/colhuacan/174911' },
+              { label: 'C. Montemayor, Diccionario del náhuatl en el español de México (vía Wikipedia)', url: 'https://es.wikipedia.org/wiki/Culhuac%C3%A1n' },
+              { label: 'Excélsior — "¿Qué significa Mixcoac?"', url: 'https://www.excelsior.com.mx/estilo-de-vida/que-significa-mixcoac-historia-barrio-iconico-cdmx' },
+              { label: 'Arqueología Mexicana — "Metro Mixiuhca…"', url: 'https://arqueologiamexicana.mx/mexico-antiguo/metro-mixiuhca' },
+              { label: 'Arqueología Mexicana — "El ícono del metro Pantitlán"', url: 'https://arqueologiamexicana.mx/mexico-antiguo/el-icono-del-metro-pantitlan' },
+              { label: 'Gran Diccionario Náhuatl (IIB-UNAM) — popotl', url: 'https://gdn.iib.unam.mx/diccionario/popotl/60435' },
+              { label: 'Noticonquista (UNAM) — Tacuba / Tlacopan', url: 'https://www.noticonquista.unam.mx/lugar/139/1838' },
+              { label: 'Gran Diccionario Náhuatl (IIB-UNAM) — tlatelolco', url: 'https://gdn.iib.unam.mx/diccionario/tlatelolco/71560' },
+              { label: 'Gran Diccionario Náhuatl (IIB-UNAM) — tzapotl', url: 'https://gdn.iib.unam.mx/diccionario/tzapotl/189083' },
+            ],
           },
         };
 
-        // Authoritative source for each toponym's meaning, cited as "[n]"
-        // on the solved answer and linked from the Referencias list at the
-        // page bottom. The index IS the [n] citation number.
-        var REFERENCES = [
-          { label: 'INAH — "Aculco, lugar donde se tuerce el agua"', url: 'https://www.inah.gob.mx/foto-del-dia/aculco-lugar-donde-se-tuerce-el-agua' },
-          { label: 'Gran Diccionario Náhuatl (IIB-UNAM) — coyohuacan', url: 'https://gdn.iib.unam.mx/diccionario/coyohuacan/188807' },
-          { label: 'Gran Diccionario Náhuatl (IIB-UNAM) — colhuacan', url: 'https://gdn.iib.unam.mx/diccionario/colhuacan/174911' },
-          { label: 'C. Montemayor, Diccionario del náhuatl en el español de México (vía Wikipedia)', url: 'https://es.wikipedia.org/wiki/Culhuac%C3%A1n' },
-          { label: 'Excélsior — "¿Qué significa Mixcoac?"', url: 'https://www.excelsior.com.mx/estilo-de-vida/que-significa-mixcoac-historia-barrio-iconico-cdmx' },
-          { label: 'Arqueología Mexicana — "Metro Mixiuhca…"', url: 'https://arqueologiamexicana.mx/mexico-antiguo/metro-mixiuhca' },
-          { label: 'Arqueología Mexicana — "El ícono del metro Pantitlán"', url: 'https://arqueologiamexicana.mx/mexico-antiguo/el-icono-del-metro-pantitlan' },
-          { label: 'Gran Diccionario Náhuatl (IIB-UNAM) — popotl', url: 'https://gdn.iib.unam.mx/diccionario/popotl/60435' },
-          { label: 'Noticonquista (UNAM) — Tacuba / Tlacopan', url: 'https://www.noticonquista.unam.mx/lugar/139/1838' },
-          { label: 'Gran Diccionario Náhuatl (IIB-UNAM) — tlatelolco', url: 'https://gdn.iib.unam.mx/diccionario/tlatelolco/71560' },
-          { label: 'Gran Diccionario Náhuatl (IIB-UNAM) — tzapotl', url: 'https://gdn.iib.unam.mx/diccionario/tzapotl/189083' },
-        ];
-
-        // Metro-themed station words (uppercase, accent-free so each maps to
-        // one grid cell). The player sees only the meaning (the "pista")
-        // until the word is found; the solved answer also shows an
-        // etymology breakdown and a [n] citation into REFERENCES. All 10 are
-        // hidden in every monthly grid (locateWords finds each one).
-        // - senses: one or more meanings for the toponym (Culhuacán has two
-        //   attested readings), each with its etymology and source ref.
-        // - lineIds: the station's MetroShared.LINES ids, shown as badges.
-        var WORD_POOL = [
-          { word: 'ACULCO', lineIds: ['8'], senses: [
-            { meaning: '"En el agua torcida"', etym: 'atl "agua" + coltic "torcido" + -co "lugar"', ref: 0 },
-          ] },
-          { word: 'COYOACAN', lineIds: ['3'], senses: [
-            { meaning: '"Lugar de coyotes"', etym: 'cóyotl "coyote" + -hua "posesivo" + -can "locativo"', ref: 1 },
-          ] },
-          { word: 'CULHUACAN', lineIds: ['12'], senses: [
-            { meaning: '"Cerro torcido"', etym: 'cóltic "cosa torcida, curva" (de colihui "torcerse") + -can "lugar"', ref: 2 },
-            { meaning: '"Lugar de los que veneran a Coltzin"', etym: 'Coltzin "Coltzin, Dios Torcido"; -hua "posesivo" y -can "locativo"', ref: 3 },
-          ] },
-          { word: 'MIXCOAC', lineIds: ['7', '12'], senses: [
-            { meaning: '"Lugar de la serpiente de nubes"', etym: 'mixtli "nube" + coatl "serpiente" + -c "lugar"', ref: 4 },
-          ] },
-          { word: 'MIXIUHCA', lineIds: ['9'], senses: [
-            { meaning: '"Lugar del parto"', etym: 'mixihui "parir, dar a luz" + -can "lugar"', ref: 5 },
-          ] },
-          { word: 'PANTITLAN', lineIds: ['1', '5', '9', 'A'], senses: [
-            { meaning: '"Entre las banderas"', etym: 'pantli "bandera" + -tlan "lugar de, entre"', ref: 6 },
-          ] },
-          { word: 'POPOTLA', lineIds: ['2'], senses: [
-            { meaning: '"Donde abundan los popotes"', etym: 'popotl "popote (planta para escobas)" + -tlan "lugar de"', ref: 7 },
-          ] },
-          { word: 'TACUBA', lineIds: ['2', '7'], senses: [
-            { meaning: 'Del náhuatl Tlacopan, "sobre las varas"', etym: 'tlacotl "vara" + -pan "sobre, en"', ref: 8 },
-          ] },
-          { word: 'TLATELOLCO', lineIds: ['3'], senses: [
-            { meaning: '"En el montículo de tierra"', etym: 'tlatelli "montículo de tierra" + -co "lugar"', ref: 9 },
-          ] },
-          { word: 'ZAPOTITLAN', lineIds: ['12'], senses: [
-            { meaning: '"Donde abundan los zapotes"', etym: 'tzapotl "zapote" + -titlan "entre, junto a"', ref: 10 },
-          ] },
-        ];
+        // Win-burst emoji used when a month's config omits celebration.glyphs.
+        var DEFAULT_GLYPHS = ['🎉', '✨', '🎊', '🚇', '⭐'];
         var DIRS = [[0, 1], [1, 0], [1, 1], [1, -1], [0, -1], [-1, 0], [-1, -1], [-1, 1]];
 
         var state = null;
@@ -579,14 +578,14 @@
         function reverse(s) { return s.split('').reverse().join(''); }
 
         // --- Board lookup ------------------------------------------------
-        // Locate each WORD_POOL station in the stored grid (8 directions,
-        // forwards), cells returned in WORD_POOL order (aligned with
-        // state.words/shades). null if any word is missing - a malformed
-        // config, which falls back to the "sin reto" state.
-        function locateWords(grid) {
+        // Locate the month's stations in its grid (8 directions, forwards),
+        // cells in `words` order (aligned with state.words/shades). null if
+        // anything's missing - falls back to the "sin reto" state.
+        function locateWords(grid, words) {
+          if (!grid || !words || !words.length) return null;
           var all = [];
-          for (var i = 0; i < WORD_POOL.length; i++) {
-            var cells = findWord(grid, WORD_POOL[i].word);
+          for (var i = 0; i < words.length; i++) {
+            var cells = findWord(grid, words[i].word);
             if (!cells) return null;
             all.push(cells);
           }
@@ -767,7 +766,7 @@
             });
           });
           els.refsList.innerHTML = '';
-          REFERENCES.forEach(function (ref, n) {
+          state.references.forEach(function (ref, n) {
             if (!shown[n]) return;
             var li = document.createElement('li');
             li.id = 'ref-' + n;
@@ -912,7 +911,8 @@
         // board (canvas-drawn emoji particles, a random glyph each). Only
         // fires on a live solve (markFound), never on a same-day reload of an
         // already-won board.
-        var CELEBRATION = { count: 100, force: 500, gravity: 1000, spin: 7, glyphs: ['🎄', '🎁', '⛄', '❄️', '⭐', '🔔'] };
+        // Shared burst physics; the glyphs are per-month (state.glyphs).
+        var CELEBRATION = { count: 100, force: 500, gravity: 1000, spin: 7 };
         var fxCtx = null, fxParticles = [], fxRaf = null, fxLast = 0, fxW = 0, fxH = 0;
 
         function sizeFx() {
@@ -948,7 +948,7 @@
               g: CELEBRATION.gravity * (0.8 + Math.random() * 0.4),
               rot: Math.random() * Math.PI * 2, vrot: (Math.random() - 0.5) * spin,
               size: 15 + Math.random() * 22, life: 0, ttl: 1100 + Math.random() * 1000,
-              glyph: CELEBRATION.glyphs[Math.floor(Math.random() * CELEBRATION.glyphs.length)],
+              glyph: state.glyphs[Math.floor(Math.random() * state.glyphs.length)],
             });
           }
           if (!fxRaf) { fxLast = performance.now(); fxRaf = requestAnimationFrame(fxTick); }
@@ -1179,15 +1179,16 @@
         }
 
         // --- Lifecycle ---------------------------------------------------
-        // Builds the month's board from its grid: located cells drive the
-        // shades, and each station's clue line badge is picked from a
-        // monthKey-seeded stream (stable for the month). Copies WORD_POOL
-        // entries so the shared objects aren't mutated.
-        function newGame(grid, monthKey, persistKey) {
-          var wordCells = locateWords(grid);
+        // Builds the month's board from its config (grid + words): located
+        // cells drive the shades, each clue's line badge from a monthKey-seeded
+        // stream (stable for the month). Copies word entries so the config
+        // objects aren't mutated.
+        function newGame(puzzle, monthKey, persistKey) {
+          var grid = puzzle.grid;
+          var wordCells = locateWords(grid, puzzle.words);
           var shades = colorWords(wordCells);
           var lineRand = MetroShared.createSeededRandom(monthKey + '-sopa-lines');
-          var words = WORD_POOL.map(function (w) {
+          var words = puzzle.words.map(function (w) {
             return {
               word: w.word,
               senses: w.senses,
@@ -1199,6 +1200,8 @@
             grid: grid,
             monthKey: monthKey,
             words: words,
+            references: puzzle.references || [],
+            glyphs: (puzzle.celebration && puzzle.celebration.glyphs) || DEFAULT_GLYPHS,
             shades: shades,
             wordCells: wordCells, // per-word cells, for the debug solve-all
             found: words.map(function () { return false; }),
@@ -1280,7 +1283,7 @@
 
           // Debug always shows a board: an unconfigured month falls back to
           // the newest configured one so the game stays exercisable.
-          if ((!puzzle || !locateWords(puzzle.grid)) && MetroShared.isDebugMode()) {
+          if ((!puzzle || !locateWords(puzzle.grid, puzzle.words)) && MetroShared.isDebugMode()) {
             var fallback = latestConfiguredMonth();
             if (fallback) { monthKey = fallback; puzzle = MONTHLY_PUZZLES[monthKey]; }
           }
@@ -1288,7 +1291,7 @@
           els.title.textContent = 'Sopa de metros: ' + monthName(monthKey);
 
           // No config (or a grid missing a word) -> nothing to play this month.
-          if (!puzzle || !locateWords(puzzle.grid)) {
+          if (!puzzle || !locateWords(puzzle.grid, puzzle.words)) {
             showUnavailable();
             return;
           }
@@ -1307,14 +1310,14 @@
           if (MetroShared.isDebugMode()) {
             els.restartBtn.addEventListener('click', function () {
               try { localStorage.removeItem(storageKey); } catch (e) {}
-              newGame(puzzle.grid, monthKey, storageKey);
+              newGame(puzzle, monthKey, storageKey);
             });
             els.solveBtn.addEventListener('click', solveAll);
           } else if (els.actions) {
             els.actions.hidden = true;
           }
 
-          newGame(puzzle.grid, monthKey, storageKey);
+          newGame(puzzle, monthKey, storageKey);
         }
 
         init();

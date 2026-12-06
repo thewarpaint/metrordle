@@ -348,6 +348,9 @@
   'use strict';
 
   var GRID = 12, SHADES = 4, BLANK = '';
+  // Filler alphabet: the full Spanish set, Ñ included. Words are A-Z only
+  // (norm() folds Ñ->N), so a Ñ only ever shows up as a filler letter.
+  var ALPHABET = 'ABCDEFGHIJKLMNÑOPQRSTUVWXYZ';
   var STORE_KEY = 'sopa-editor-v2';
   var STATE_VERSION = 2;
 
@@ -485,7 +488,7 @@
   // (an empty blank would collapse the row and fail the length check on load).
   var HISTORY_CAP = 100;
   function rowsForStore(b) { return b.map(function (r) { return r.map(function (ch) { return ch || '·'; }).join(''); }); }
-  function rowsFromStore(rows) { return rows.map(function (r) { return r.split('').map(function (ch) { return /[A-Z]/.test(ch) ? ch : BLANK; }); }); }
+  function rowsFromStore(rows) { return rows.map(function (r) { return r.split('').map(function (ch) { return /[A-ZÑ]/.test(ch) ? ch : BLANK; }); }); }
   function cloneWords(ws) { return ws.map(function (w) { return { word: w.word, lines: w.lines.slice() }; }); }
   function snapshot() { return { rows: rowsForStore(board), words: cloneWords(words) }; }
   function validSnap(s) {
@@ -850,10 +853,10 @@
     for (var r = 0; r < GRID; r++) for (var c = 0; c < GRID; c++) if (board[r][c] === BLANK) blanks.push([r, c]);
     if (!blanks.length) { elHint.textContent = 'No hay casillas vacías.'; return; }
     pushHistory();
-    // Weight the random fill toward the letters the words use, so filler blends in.
-    var pool = '';
+    // Every letter (the full ALPHABET, Ñ included) can appear, but the pool is
+    // weighted toward the words' own letters so most filler blends in.
+    var pool = ALPHABET;
     words.forEach(function (w) { pool += w.word; });
-    if (pool.length < 20) pool += 'AEIOULNRSTC';
     blanks.forEach(function (cell) { board[cell[0]][cell[1]] = pool.charAt(Math.floor(Math.random() * pool.length)); });
     elHint.textContent = 'Rellené ' + blanks.length + ' casilla(s).';
     save(); render();

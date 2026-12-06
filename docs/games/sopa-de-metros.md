@@ -189,7 +189,8 @@
   accent-free grid form), **place** each on an empty 12×12 grid by tapping a
   start then an end cell (a hover preview shows the path, red on a letter
   collision; crossing words share cells), **Rellenar vacíos** fills the rest
-  with random letters weighted toward the words' own letters, and
+  with random letters from the full Spanish alphabet (A–Z plus Ñ), weighted
+  toward the words' own letters so most filler blends in, and
   **Intercambiar** swaps two letters for fine-tuning. The same solver,
   8-direction `findWord` and Welsh-Powell `colorWords` as the game drive the
   live found/missing state and shading, so a **validation pill** mirrors the

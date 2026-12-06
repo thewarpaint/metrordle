@@ -120,12 +120,13 @@ async function main() {
 
   test("debug mode always shows a board, falling back when the month has no config", async () => {
     // 2099-01 has no config; under ?debug it falls back to the newest
-    // configured month (2026-12) so the game is always playable in debug.
+    // configured month (latestConfiguredMonth(), currently 2027-01) so the
+    // game is always playable in debug.
     const { context, page, errors } = await open('/sopa-de-metros/?date=2099-01-15&debug=true');
     try {
       assert.strictEqual(await page.locator('.board').evaluate((el) => el.hidden), false, 'board shown in debug');
       assert.strictEqual(await page.locator('.cell').count(), 144, 'a full grid');
-      assert.strictEqual(await page.locator('#game-title').textContent(), 'Sopa de metros: diciembre', 'titled for the fallback month');
+      assert.strictEqual(await page.locator('#game-title').textContent(), 'Sopa de metros: enero', 'titled for the fallback month');
       assert.strictEqual(errors.length, 0, 'no page errors: ' + errors.join('; '));
     } finally {
       await context.close();

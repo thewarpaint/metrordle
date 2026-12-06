@@ -487,25 +487,17 @@
         var MONTH_NAMES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio',
           'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
 
-        // Monthly challenge: one curated board per month, keyed 'YYYY-MM'.
-        // Each month's entry is the sole source of truth for that month -
-        // everything month-specific lives here, nothing is hardcoded below:
-        //   - grid: a materialized 12x12 letter grid (12 strings of 12 chars,
-        //     no seed/generator); its `words` are located in it at load.
-        //   - words: the stations hidden in the grid (uppercase, accent-free
-        //     so each letter maps to one cell). The player sees only a clue -
-        //     the meaning(s) and line badge(s) - until the word is found; a
-        //     solved answer also shows the etymology breakdown and a [n]
-        //     citation into this month's `references`. Each sense is
-        //     { meaning, etym, ref } (`ref` indexes `references`); a station
-        //     can carry more than one (Culhuacán has two attested readings).
-        //     `lineIds` are the station's MetroShared.LINES ids (badges).
-        //   - references: authoritative source per [n]; the array index IS
-        //     the citation number (linked from Referencias, solved only).
-        //   - celebration.glyphs (optional): the win-burst emoji; omit for
-        //     DEFAULT_GLYPHS.
-        // A month with no entry (or whose grid is missing a word) shows the
-        // "sin reto" state. Add a month by dropping a new entry in below.
+        // One curated board per month, keyed 'YYYY-MM'. Each entry is the
+        // sole source of truth for its month - nothing month-specific is
+        // hardcoded below. Per entry:
+        //   - grid: materialized 12x12 letter grid; `words` are located in it.
+        //   - words: the hidden stations (uppercase, accent-free). Each has
+        //     `lineIds` (MetroShared.LINES badges) and one or more senses
+        //     { meaning, etym, ref }, `ref` indexing `references`; Culhuacán
+        //     shows why a station can carry more than one.
+        //   - references: source per [n] citation; the array index IS the [n].
+        //   - celebration.glyphs (optional): win-burst emoji, else DEFAULT_GLYPHS.
+        // A month with no entry (or a grid missing a word) shows "sin reto".
         var MONTHLY_PUZZLES = {
           '2026-12': {
             grid: [
@@ -586,10 +578,9 @@
         function reverse(s) { return s.split('').reverse().join(''); }
 
         // --- Board lookup ------------------------------------------------
-        // Locate each of the month's stations in its stored grid (8
-        // directions, forwards), cells returned in `words` order (aligned with
-        // state.words/shades). null if the grid or words are missing/malformed
-        // or any word isn't present - which falls back to the "sin reto" state.
+        // Locate the month's stations in its grid (8 directions, forwards),
+        // cells in `words` order (aligned with state.words/shades). null if
+        // anything's missing - falls back to the "sin reto" state.
         function locateWords(grid, words) {
           if (!grid || !words || !words.length) return null;
           var all = [];
@@ -920,8 +911,7 @@
         // board (canvas-drawn emoji particles, a random glyph each). Only
         // fires on a live solve (markFound), never on a same-day reload of an
         // already-won board.
-        // Burst physics are shared across months; the glyphs come from the
-        // month's config (state.glyphs, defaulted to DEFAULT_GLYPHS).
+        // Shared burst physics; the glyphs are per-month (state.glyphs).
         var CELEBRATION = { count: 100, force: 500, gravity: 1000, spin: 7 };
         var fxCtx = null, fxParticles = [], fxRaf = null, fxLast = 0, fxW = 0, fxH = 0;
 
@@ -1190,9 +1180,9 @@
 
         // --- Lifecycle ---------------------------------------------------
         // Builds the month's board from its config (grid + words): located
-        // cells drive the shades, and each station's clue line badge is picked
-        // from a monthKey-seeded stream (stable for the month). Copies the
-        // config's word entries so the shared objects aren't mutated.
+        // cells drive the shades, each clue's line badge from a monthKey-seeded
+        // stream (stable for the month). Copies word entries so the config
+        // objects aren't mutated.
         function newGame(puzzle, monthKey, persistKey) {
           var grid = puzzle.grid;
           var wordCells = locateWords(grid, puzzle.words);

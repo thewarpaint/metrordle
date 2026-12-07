@@ -1,0 +1,577 @@
+<!DOCTYPE html>
+<html lang="es-MX">
+  <head>
+    <meta charset="utf-8">
+    <!--
+      Internal tool: no Firebase, no third-party hosts. The only network it
+      does is a same-origin fetch of /station-icons.svg (connect-src 'self'),
+      so the policy is tight. Same defense-in-depth shape as every page.
+    -->
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self';">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="title" content="Editor de memes · Metrordle">
+    <meta name="description" content="Herramienta interna para armar memes del Metro.">
+    <meta name="robots" content="noindex">
+    <meta name="theme-color" content="#0057a8">
+
+    <title>Editor de memes · Metrordle</title>
+
+    <link rel="icon" href="/favicon.png">
+
+    <!-- Applies a saved theme before first paint - see every other page's head. -->
+    <script>
+      (function () {
+        try {
+          var raw = localStorage.getItem('metrordle:config');
+          var mode = raw && JSON.parse(raw).mode;
+          if (mode === 'light' || mode === 'dark') {
+            document.documentElement.setAttribute('data-theme', mode);
+          }
+        } catch (e) {}
+      })();
+    </script>
+
+    <style>
+      /* Layout: the 1200x1200 meme canvas on the left, controls on the right;
+         one column under ~820px. Palette from the site tokens (Metro blue
+         accent), neutral paper surfaces. */
+      :root {
+        --bg: #f3f5f2;
+        --surface: #ffffff;
+        --well: #e6eae4;
+        --ink: #141d18;
+        --muted: #5b6962;
+        --rule: #d6ddd5;
+        --accent: #0057a8;
+        --accent-ink: #ffffff;
+        --danger: #c0392b;
+        --shadow: 0 1px 2px rgba(20,29,24,.06), 0 6px 20px rgba(20,29,24,.06);
+        --font-ui: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+        --font-head: system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root:not([data-theme="light"]) {
+          --bg: #0f130e; --surface: #171d16; --well: #222a21; --ink: #e9efe6;
+          --muted: #97a69c; --rule: #2b342a; --accent: #4f9be8; --accent-ink: #091016;
+          --danger: #ef6a5c; --shadow: 0 1px 2px rgba(0,0,0,.4), 0 8px 24px rgba(0,0,0,.35);
+          color-scheme: dark;
+        }
+      }
+      :root[data-theme="dark"] {
+        --bg: #0f130e; --surface: #171d16; --well: #222a21; --ink: #e9efe6;
+        --muted: #97a69c; --rule: #2b342a; --accent: #4f9be8; --accent-ink: #091016;
+        --danger: #ef6a5c; --shadow: 0 1px 2px rgba(0,0,0,.4), 0 8px 24px rgba(0,0,0,.35);
+        color-scheme: dark;
+      }
+
+      * { box-sizing: border-box; }
+      body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--font-ui); line-height: 1.5; }
+      .wrap {
+        padding-left: max(16px, env(safe-area-inset-left, 0px));
+        padding-right: max(16px, env(safe-area-inset-right, 0px));
+        padding-block: clamp(20px, 4vw, 40px);
+        max-width: 1120px; margin: 0 auto;
+      }
+      header { margin-bottom: 1.4rem; }
+      .eyebrow { font-family: var(--font-head); text-transform: uppercase; letter-spacing: .14em; font-size: .72rem; font-weight: 700; color: var(--accent); margin: 0 0 .3rem; }
+      h1 { font-family: var(--font-head); font-weight: 700; font-size: clamp(1.5rem, 4.2vw, 2.1rem); letter-spacing: -.01em; margin: 0 0 .35rem; text-wrap: balance; }
+      .lede { margin: 0; color: var(--muted); max-width: 60ch; font-size: .95rem; }
+
+      .layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 360px); gap: clamp(1rem, 3vw, 2rem); align-items: start; }
+      @media (max-width: 820px) { .layout { grid-template-columns: minmax(0, 1fr); } }
+
+      .canvas-panel { min-width: 0; position: sticky; top: 16px; }
+      @media (max-width: 820px) { .canvas-panel { position: static; } }
+      .canvas-frame {
+        background: var(--surface); border: 1px solid var(--rule); border-radius: 14px;
+        box-shadow: var(--shadow); padding: 10px; width: 100%;
+      }
+      canvas { display: block; width: 100%; height: auto; border-radius: 8px; background: #fff; }
+
+      .rail { display: flex; flex-direction: column; gap: 1rem; min-width: 0; }
+      .card { background: var(--surface); border: 1px solid var(--rule); border-radius: 14px; box-shadow: var(--shadow); padding: 1rem 1.05rem; }
+      .card h2 { font-family: var(--font-head); font-size: .95rem; font-weight: 700; margin: 0 0 .7rem; }
+
+      .seg { display: inline-flex; background: var(--well); border-radius: 9px; padding: 3px; gap: 3px; margin-bottom: .8rem; }
+      .seg button { font-family: var(--font-ui); font-size: .85rem; font-weight: 600; border: 0; background: none; color: var(--muted); padding: .4rem .8rem; border-radius: 7px; cursor: pointer; }
+      .seg button[aria-pressed="true"] { background: var(--surface); color: var(--ink); box-shadow: var(--shadow); }
+      .seg button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+      label.field { display: block; font-size: .78rem; color: var(--muted); font-weight: 600; margin-bottom: .7rem; }
+      label.field:last-child { margin-bottom: 0; }
+      input[type="text"], input[type="search"] {
+        display: block; width: 100%; margin-top: .25rem; font-family: var(--font-ui); font-size: .9rem;
+        padding: .5rem .6rem; border: 1px solid var(--rule); border-radius: 8px; background: var(--bg); color: var(--ink);
+      }
+      input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+      input[type="file"] { font-size: .85rem; color: var(--muted); }
+
+      .chips { display: flex; flex-wrap: wrap; gap: 5px; margin-top: .6rem; }
+      .chip { font-family: var(--font-ui); font-size: .72rem; font-weight: 700; min-width: 1.7rem; height: 1.7rem; padding: 0 .45rem; border-radius: 7px; border: 2px solid var(--rule); background: var(--surface); color: var(--muted); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
+      .chip[aria-pressed="true"] { color: #fff; border-color: transparent; }
+      .chip:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+      .chips-label { font-size: .74rem; color: var(--muted); margin: .3rem 0 0; }
+
+      .btn { font-family: var(--font-ui); font-size: .9rem; font-weight: 600; padding: .6rem .9rem; border-radius: 9px; border: 1px solid var(--rule); background: var(--surface); color: var(--ink); cursor: pointer; width: 100%; }
+      .btn.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+      .btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+      .btn:active { transform: translateY(1px); }
+      .hint { font-size: .8rem; color: var(--muted); margin: .5rem 0 0; min-height: 1.1em; }
+      [hidden] { display: none !important; }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <header>
+        <p class="eyebrow">Metrordle</p>
+        <h1>Editor de memes</h1>
+        <p class="lede">Elige una estación por su logo o sube una imagen, ponle texto arriba y abajo, y descarga un PNG de 1200×1200 listo para compartir.</p>
+      </header>
+
+      <div class="layout">
+        <div class="canvas-panel">
+          <div class="canvas-frame">
+            <canvas id="canvas" width="1200" height="1200" aria-label="Vista previa del meme"></canvas>
+          </div>
+        </div>
+
+        <div class="rail">
+          <div class="card">
+            <h2>Imagen</h2>
+            <div class="seg" role="group" aria-label="Fuente de la imagen">
+              <button id="src-station" type="button" aria-pressed="true">Estación</button>
+              <button id="src-image" type="button" aria-pressed="false">Subir imagen</button>
+            </div>
+            <div id="station-controls">
+              <label class="field" for="station-input">Estación
+                <input type="search" id="station-input" list="stations" placeholder="Busca una estación" autocomplete="off">
+              </label>
+              <datalist id="stations"></datalist>
+              <p class="chips-label" id="line-label" hidden>Color de línea</p>
+              <div class="chips" id="line-chips"></div>
+            </div>
+            <div id="image-controls" hidden>
+              <label class="field" for="file-input">Archivo de imagen
+                <input type="file" id="file-input" accept="image/*">
+              </label>
+              <p class="hint" id="image-hint">La imagen se recorta al cuadro con la esquina redondeada.</p>
+            </div>
+          </div>
+
+          <div class="card">
+            <h2>Textos</h2>
+            <label class="field" for="top-text">Texto superior
+              <input type="text" id="top-text" maxlength="80" placeholder="(opcional)">
+            </label>
+            <label class="field" for="bottom-text">Texto inferior
+              <input type="text" id="bottom-text" maxlength="80" placeholder="(opcional)">
+            </label>
+          </div>
+
+          <div class="card">
+            <h2>Exportar</h2>
+            <button class="btn primary" id="download" type="button">Descargar PNG (1200×1200)</button>
+            <p class="hint" id="download-hint"></p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+(function () {
+  'use strict';
+
+var LINES = [
+  { id: '1', name: 'Línea 1', color: '#ec2a7b', textColor: '#ffffff', stations: ['Observatorio', 'Tacubaya', 'Juanacatlán', 'Chapultepec', 'Sevilla', 'Insurgentes', 'Cuauhtémoc', 'Balderas', 'Salto del Agua', 'Isabel la Católica', 'Pino Suárez', 'Merced', 'Candelaria', 'San Lázaro', 'Moctezuma', 'Balbuena', 'Boulevard Puerto Aéreo', 'Gómez Farías', 'Zaragoza', 'Pantitlán'] },
+  { id: '2', name: 'Línea 2', color: '#0057a8', textColor: '#ffffff', stations: ['Cuatro Caminos', 'Panteones', 'Tacuba', 'Cuitláhuac', 'Popotla', 'Colegio Militar', 'Normal', 'San Cosme', 'Revolución', 'Hidalgo', 'Bellas Artes', 'Allende', 'Zócalo / Tenochtitlán', 'Pino Suárez', 'San Antonio Abad', 'Chabacano', 'Viaducto', 'Xola', 'Villa de Cortés', 'Nativitas', 'Portales', 'Ermita', 'General Anaya', 'Tasqueña'] },
+  { id: '3', name: 'Línea 3', color: '#8f8f00', textColor: '#ffffff', stations: ['Indios Verdes', 'Deportivo 18 de Marzo', 'Potrero', 'La Raza', 'Tlatelolco', 'Guerrero', 'Hidalgo', 'Juárez', 'Balderas', 'Niños Héroes', 'Hospital General', 'Centro Médico', 'Etiopía', 'Eugenia', 'División del Norte', 'Zapata', 'Coyoacán', 'Viveros', 'Miguel Ángel de Quevedo', 'Copilco', 'Universidad'] },
+  { id: '4', name: 'Línea 4', color: '#00a99d', textColor: '#ffffff', stations: ['Martín Carrera', 'Talismán', 'Bondojito', 'Consulado', 'Canal del Norte', 'Morelos', 'Candelaria', 'Fray Servando', 'Jamaica', 'Santa Anita'] },
+  { id: '5', name: 'Línea 5', color: '#ffcd00', textColor: '#1a1a1a', stations: ['Politécnico', 'Instituto del Petróleo', 'Autobuses del Norte', 'La Raza', 'Misterios', 'Valle Gómez', 'Consulado', 'Eduardo Molina', 'Aragón', 'Oceanía', 'Terminal Aérea', 'Hangares', 'Pantitlán'] },
+  { id: '6', name: 'Línea 6', color: '#e2231a', textColor: '#ffffff', stations: ['El Rosario', 'Tezozómoc', 'UAM - Azcapotzalco', 'Ferrería / Arena CDMX', 'Norte 45', 'Vallejo', 'Instituto del Petróleo', 'Lindavista', 'Deportivo 18 de Marzo', 'La Villa / Basílica', 'Martín Carrera'] },
+  { id: '7', name: 'Línea 7', color: '#f68b1f', textColor: '#1a1a1a', stations: ['El Rosario', 'Aquiles Serdán', 'Camarones', 'Refinería', 'Tacuba', 'San Joaquín', 'Polanco', 'Auditorio', 'Constituyentes', 'Tacubaya', 'San Pedro de los Pinos', 'San Antonio', 'Mixcoac', 'Barranca del Muerto'] },
+  { id: '8', name: 'Línea 8', color: '#0e8a4b', textColor: '#ffffff', stations: ['Garibaldi / Lagunilla', 'Bellas Artes', 'San Juan de Letrán', 'Salto del Agua', 'Doctores', 'Obrera', 'Chabacano', 'La Viga', 'Santa Anita', 'Coyuya', 'Iztacalco', 'Apatlaco', 'Aculco', 'Escuadrón 201', 'Atlalilco', 'Iztapalapa', 'Cerro de la Estrella', 'UAM - I', 'Constitución de 1917'] },
+  { id: '9', name: 'Línea 9', color: '#6d4c33', textColor: '#ffffff', stations: ['Tacubaya', 'Patriotismo', 'Chilpancingo', 'Centro Médico', 'Lázaro Cárdenas', 'Chabacano', 'Jamaica', 'Mixiuhca', 'Velódromo', 'Ciudad Deportiva', 'Puebla', 'Pantitlán'] },
+  { id: 'A', name: 'Línea A', color: '#8e2c8f', textColor: '#ffffff', stations: ['Pantitlán', 'Agrícola Oriental', 'Canal de San Juan', 'Tepalcates', 'Guelatao', 'Peñón Viejo', 'Acatitla', 'Santa Marta', 'Los Reyes', 'La Paz'] },
+  { id: '12', name: 'Línea 12', color: '#a67c00', textColor: '#ffffff', stations: ['Mixcoac', 'Insurgentes Sur', 'Hospital 20 de Noviembre', 'Zapata', 'Parque de los Venados', 'Eje Central', 'Ermita', 'Mexicaltzingo', 'Atlalilco', 'Culhuacán', 'San Andrés Tomatlán', 'Lomas Estrella', 'Calle 11', 'Periférico Oriente', 'Tezonco', 'Olivos', 'Nopalera', 'Zapotitlán', 'Tlaltenco', 'Tláhuac'] },
+  { id: 'B', name: 'Línea B', color: '#6b8570', textColor: '#ffffff', stations: ['Buenavista', 'Guerrero', 'Garibaldi / Lagunilla', 'Lagunilla', 'Tepito', 'Morelos', 'San Lázaro', 'Ricardo Flores Magón', 'Romero Rubio', 'Oceanía', 'Deportivo Oceanía', 'Bosque de Aragón', 'Villa de Aragón', 'Nezahualcóyotl', 'Impulsora', 'Río de los Remedios', 'Múzquiz', 'Ecatepec', 'Olímpica', 'Plaza Aragón', 'Ciudad Azteca'] },
+];
+var STATION_ICON_SLUGS = {
+  'Observatorio': 'observatorio',
+  'Tacubaya': 'tacubaya',
+  'Juanacatlán': 'juanacatlan',
+  'Chapultepec': 'chapultepec',
+  'Sevilla': 'sevilla',
+  'Insurgentes': 'insurgentes',
+  'Cuauhtémoc': 'cuauhtemoc',
+  'Balderas': 'balderas',
+  'Salto del Agua': 'salto-del-agua',
+  'Isabel la Católica': 'isabel-la-catolica',
+  'Pino Suárez': 'pino-suarez',
+  'Merced': 'merced',
+  'Candelaria': 'candelaria',
+  'San Lázaro': 'san-lazaro',
+  'Moctezuma': 'moctezuma',
+  'Balbuena': 'balbuena',
+  'Boulevard Puerto Aéreo': 'boulevard-puerto-aereo',
+  'Gómez Farías': 'gomez-farias',
+  'Zaragoza': 'zaragoza',
+  'Pantitlán': 'pantitlan',
+  'Cuatro Caminos': 'cuatro-caminos',
+  'Panteones': 'panteones',
+  'Tacuba': 'tacuba',
+  'Cuitláhuac': 'cuitlahuac',
+  'Popotla': 'popotla',
+  'Colegio Militar': 'colegio-militar',
+  'Normal': 'normal',
+  'San Cosme': 'san-cosme',
+  'Revolución': 'revolucion',
+  'Hidalgo': 'hidalgo',
+  'Bellas Artes': 'bellas-artes',
+  'Allende': 'allende',
+  'Zócalo / Tenochtitlán': 'zocalo',
+  'San Antonio Abad': 'san-antonio-abad',
+  'Chabacano': 'chabacano',
+  'Viaducto': 'viaducto',
+  'Xola': 'xola',
+  'Villa de Cortés': 'villa-de-cortes',
+  'Nativitas': 'nativitas',
+  'Portales': 'portales',
+  'Ermita': 'ermita',
+  'General Anaya': 'general-anaya',
+  'Tasqueña': 'tasquena',
+  'Indios Verdes': 'indios-verdes',
+  'Deportivo 18 de Marzo': 'deportivo-18-de-marzo',
+  'Potrero': 'potrero',
+  'La Raza': 'la-raza',
+  'Tlatelolco': 'tlatelolco',
+  'Guerrero': 'guerrero',
+  'Juárez': 'juarez',
+  'Niños Héroes': 'ninos-heroes',
+  'Hospital General': 'hospital-general',
+  'Centro Médico': 'centro-medico',
+  'Etiopía': 'etiopia',
+  'Eugenia': 'eugenia',
+  'División del Norte': 'division-del-norte',
+  'Zapata': 'zapata',
+  'Coyoacán': 'coyoacan',
+  'Viveros': 'viveros',
+  'Miguel Ángel de Quevedo': 'miguel-angel-de-quevedo',
+  'Copilco': 'coplico',
+  'Universidad': 'universidad',
+  'Martín Carrera': 'martin-carrera',
+  'Talismán': 'talisman',
+  'Bondojito': 'bondojito',
+  'Consulado': 'consulado',
+  'Canal del Norte': 'canal-del-norte',
+  'Morelos': 'morelos',
+  'Fray Servando': 'fray-servando',
+  'Jamaica': 'jamaica',
+  'Santa Anita': 'santa-anita',
+  'Politécnico': 'politecnico',
+  'Instituto del Petróleo': 'instituto-del-petroleo',
+  'Autobuses del Norte': 'autobuses-del-norte',
+  'Misterios': 'misterios',
+  'Valle Gómez': 'valle-gomez',
+  'Eduardo Molina': 'eduardo-molina',
+  'Aragón': 'aragon',
+  'Oceanía': 'oceania',
+  'Terminal Aérea': 'terminal-aerea',
+  'Hangares': 'hangares',
+  'El Rosario': 'el-rosario',
+  'Tezozómoc': 'tezozomoc',
+  'UAM - Azcapotzalco': 'azcapotzalco',
+  'Ferrería / Arena CDMX': 'ferreria',
+  'Norte 45': 'norte-45',
+  'Vallejo': 'vallejo',
+  'Lindavista': 'lindavista',
+  'La Villa / Basílica': 'la-villa',
+  'Aquiles Serdán': 'aquiles-serdan',
+  'Camarones': 'camarones',
+  'Refinería': 'refineria',
+  'San Joaquín': 'san-joaquin',
+  'Polanco': 'polanco',
+  'Auditorio': 'auditorio',
+  'Constituyentes': 'constituyentes',
+  'San Pedro de los Pinos': 'san-pedro-de-los-pinos',
+  'San Antonio': 'san-antonio',
+  'Mixcoac': 'mixcoac',
+  'Barranca del Muerto': 'barranca-del-muerto',
+  'Garibaldi / Lagunilla': 'garibaldi',
+  'San Juan de Letrán': 'san-juan-de-letran',
+  'Doctores': 'doctores',
+  'Obrera': 'obrera',
+  'La Viga': 'la-viga',
+  'Coyuya': 'coyuya',
+  'Iztacalco': 'iztacalco',
+  'Apatlaco': 'apatlaco',
+  'Aculco': 'aculco',
+  'Escuadrón 201': 'escuadron-201',
+  'Atlalilco': 'atlalilco',
+  'Iztapalapa': 'iztapalapa',
+  'Cerro de la Estrella': 'cerro-de-la-estrella',
+  'UAM - I': 'uam',
+  'Constitución de 1917': 'constitucion-de-1917',
+  'Patriotismo': 'patriotismo',
+  'Chilpancingo': 'chilpancingo',
+  'Lázaro Cárdenas': 'lazaro-cardenas',
+  'Mixiuhca': 'mixiuhca',
+  'Velódromo': 'velodromo',
+  'Ciudad Deportiva': 'ciudad-deportiva',
+  'Puebla': 'puebla',
+  'Agrícola Oriental': 'agricola-oriental',
+  'Canal de San Juan': 'canal-de-san-juan',
+  'Tepalcates': 'tepalcates',
+  'Guelatao': 'guelatao',
+  'Peñón Viejo': 'penon-viejo',
+  'Acatitla': 'acatitla',
+  'Santa Marta': 'santa-marta',
+  'Los Reyes': 'los-reyes',
+  'La Paz': 'la-paz',
+  'Insurgentes Sur': 'insurgentes-sur',
+  'Hospital 20 de Noviembre': 'hospital-20-de-noviembre',
+  'Parque de los Venados': 'parque-de-los-venados',
+  'Eje Central': 'eje-central',
+  'Mexicaltzingo': 'mexicaltzingo',
+  'Culhuacán': 'culhuacan',
+  'San Andrés Tomatlán': 'san-andres-tomatlan',
+  'Lomas Estrella': 'lomas-estrella',
+  'Calle 11': 'calle-11',
+  'Periférico Oriente': 'periferico-oriente',
+  'Tezonco': 'tezonco',
+  'Olivos': 'olivos',
+  'Nopalera': 'nopalera',
+  'Zapotitlán': 'zapotitlan',
+  'Tlaltenco': 'tlaltenco',
+  'Tláhuac': 'tlahuac',
+  'Buenavista': 'buenavista',
+  'Lagunilla': 'lagunilla',
+  'Tepito': 'tepito',
+  'Ricardo Flores Magón': 'ricardo-flores-magon',
+  'Romero Rubio': 'romero-rubio',
+  'Deportivo Oceanía': 'deportivo-oceania',
+  'Bosque de Aragón': 'bosque-de-aragon',
+  'Villa de Aragón': 'villa-de-aragon',
+  'Nezahualcóyotl': 'nezahualcoyotl',
+  'Impulsora': 'impulsora',
+  'Río de los Remedios': 'rio-de-los-remedios',
+  'Múzquiz': 'muzquiz',
+  'Ecatepec': 'ecatepec',
+  'Olímpica': 'olimpica',
+  'Plaza Aragón': 'plaza-aragon',
+  'Ciudad Azteca': 'ciudad-azteca',
+};
+
+  var CANVAS = 1200;
+  var CORNER = 0.33;           // rounded top-right radius as a fraction of the side (matches .station)
+  var ICON_FRAC = 0.56;        // pictogram size as a fraction of the square (~.station__icon, trimmed for text)
+
+  // Station name -> [line ids], and line id -> line, from LINES.
+  var LINE_BY_ID = {}, STATION_LINES = {};
+  LINES.forEach(function (l) {
+    LINE_BY_ID[l.id] = l;
+    l.stations.forEach(function (name) { (STATION_LINES[name] = STATION_LINES[name] || []).push(l.id); });
+  });
+
+  var els = {
+    canvas: document.getElementById('canvas'),
+    srcStation: document.getElementById('src-station'),
+    srcImage: document.getElementById('src-image'),
+    stationControls: document.getElementById('station-controls'),
+    imageControls: document.getElementById('image-controls'),
+    stationInput: document.getElementById('station-input'),
+    datalist: document.getElementById('stations'),
+    lineLabel: document.getElementById('line-label'),
+    lineChips: document.getElementById('line-chips'),
+    fileInput: document.getElementById('file-input'),
+    topText: document.getElementById('top-text'),
+    bottomText: document.getElementById('bottom-text'),
+    download: document.getElementById('download'),
+    downloadHint: document.getElementById('download-hint'),
+  };
+  var ctx = els.canvas.getContext('2d');
+
+  var state = {
+    mode: 'station',           // 'station' | 'image'
+    station: 'Insurgentes',
+    lineId: '1',
+    image: null,               // an uploaded picture
+    top: 'POV:',
+    bottom: 'vas tarde al trabajo',
+  };
+
+  // --- Icon sprite ---------------------------------------------------------
+  var spritePaths = {};        // slug -> inner markup
+  var iconCache = {};          // 'slug|color' -> tinted <img>
+
+  function loadSprite() {
+    return fetch('/station-icons.svg').then(function (r) { return r.text(); }).then(function (txt) {
+      var doc = new DOMParser().parseFromString(txt, 'image/svg+xml');
+      Array.prototype.forEach.call(doc.querySelectorAll('symbol'), function (sym) { spritePaths[sym.id] = sym.innerHTML; });
+    }).catch(function () {});
+  }
+
+  // A tinted <img> of one pictogram (cached). The symbols are fill="currentColor",
+  // so a root fill on the standalone SVG recolors them.
+  function iconImage(slug, color, onready) {
+    var key = slug + '|' + color;
+    if (iconCache[key]) return iconCache[key];
+    var markup = spritePaths[slug];
+    if (!markup) return null;
+    var svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" fill="' + color + '">' + markup + '</svg>';
+    var img = new Image();
+    img.onload = function () { img._ready = true; if (onready) onready(); };
+    img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+    iconCache[key] = img;
+    return img;
+  }
+
+  // --- Drawing -------------------------------------------------------------
+  function squarePath(x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.lineTo(x + w - r, y);
+    ctx.arcTo(x + w, y, x + w, y + r, r);
+    ctx.lineTo(x + w, y + h);
+    ctx.lineTo(x, y + h);
+    ctx.closePath();
+  }
+
+  function drawText(text, baseline, anchorY) {
+    text = (text || '').trim();
+    if (!text) return;
+    var margin = CANVAS * 0.06, maxW = CANVAS - margin * 2, size = 116;
+    function font() { return 'bold ' + size + 'px "Helvetica Neue", Helvetica, Arial, sans-serif'; }
+    ctx.textAlign = 'center';
+    ctx.textBaseline = baseline;
+    ctx.font = font();
+    while (size > 34 && ctx.measureText(text).width > maxW) { size -= 4; ctx.font = font(); }
+    ctx.lineJoin = 'round';
+    ctx.lineWidth = Math.max(6, size * 0.15);
+    ctx.strokeStyle = '#000';
+    ctx.fillStyle = '#fff';
+    ctx.strokeText(text, CANVAS / 2, anchorY);
+    ctx.fillText(text, CANVAS / 2, anchorY);
+  }
+
+  function render() {
+    var r = CANVAS * CORNER;
+    ctx.fillStyle = '#fff';
+    ctx.fillRect(0, 0, CANVAS, CANVAS);     // white behind the rounded-corner bite
+
+    if (state.mode === 'image' && state.image) {
+      ctx.save();
+      squarePath(0, 0, CANVAS, CANVAS, r);
+      ctx.clip();
+      var iw = state.image.naturalWidth, ih = state.image.naturalHeight;
+      var scale = Math.max(CANVAS / iw, CANVAS / ih);   // cover-fit
+      var dw = iw * scale, dh = ih * scale;
+      ctx.drawImage(state.image, (CANVAS - dw) / 2, (CANVAS - dh) / 2, dw, dh);
+      ctx.restore();
+    } else {
+      var line = LINE_BY_ID[state.lineId] || { color: '#14181a', textColor: '#ffffff' };
+      squarePath(0, 0, CANVAS, CANVAS, r);
+      ctx.fillStyle = line.color;
+      ctx.fill();
+      var slug = STATION_ICON_SLUGS[state.station];
+      if (slug) {
+        var img = iconImage(slug, line.textColor, render);
+        if (img && img._ready) {
+          var size = CANVAS * ICON_FRAC, off = (CANVAS - size) / 2;
+          ctx.drawImage(img, off, off, size, size);
+        }
+      }
+    }
+
+    drawText(state.top, 'top', CANVAS * 0.05);
+    drawText(state.bottom, 'bottom', CANVAS * 0.95);
+  }
+
+  // --- Controls ------------------------------------------------------------
+  function setMode(mode) {
+    state.mode = mode;
+    els.srcStation.setAttribute('aria-pressed', String(mode === 'station'));
+    els.srcImage.setAttribute('aria-pressed', String(mode === 'image'));
+    els.stationControls.hidden = mode !== 'station';
+    els.imageControls.hidden = mode !== 'image';
+    render();
+  }
+  els.srcStation.addEventListener('click', function () { setMode('station'); });
+  els.srcImage.addEventListener('click', function () { setMode('image'); });
+
+  Object.keys(STATION_ICON_SLUGS).sort(function (a, b) { return a.localeCompare(b, 'es'); }).forEach(function (name) {
+    var o = document.createElement('option'); o.value = name; els.datalist.appendChild(o);
+  });
+
+  function renderLineChips() {
+    var lines = STATION_LINES[state.station] || [];
+    els.lineChips.innerHTML = '';
+    els.lineLabel.hidden = lines.length < 2;
+    if (lines.length < 2) return;
+    lines.forEach(function (id) {
+      var l = LINE_BY_ID[id];
+      var b = document.createElement('button');
+      b.type = 'button'; b.className = 'chip'; b.textContent = id;
+      b.setAttribute('aria-pressed', String(id === state.lineId));
+      if (id === state.lineId) { b.style.background = l.color; b.style.color = l.textColor; }
+      b.addEventListener('click', function () { state.lineId = id; renderLineChips(); render(); });
+      els.lineChips.appendChild(b);
+    });
+  }
+
+  function selectStation(name) {
+    if (!STATION_ICON_SLUGS[name]) return false;
+    // No-op if unchanged: re-selecting the same station (e.g. the search input's
+    // native change event when focus moves to a line chip) must not reset the
+    // chosen line or rebuild the chips mid-click.
+    if (name === state.station) return true;
+    state.station = name;
+    var lines = STATION_LINES[name] || [];
+    state.lineId = lines[0] || null;
+    renderLineChips(); render();
+    return true;
+  }
+  els.stationInput.addEventListener('change', function () { selectStation(els.stationInput.value.trim()); });
+  els.stationInput.addEventListener('input', function () {
+    if (STATION_ICON_SLUGS[els.stationInput.value.trim()]) selectStation(els.stationInput.value.trim());
+  });
+
+  els.fileInput.addEventListener('change', function (e) {
+    var file = e.target.files && e.target.files[0];
+    if (!file) return;
+    var reader = new FileReader();
+    reader.onload = function () {
+      var img = new Image();
+      img.onload = function () { state.image = img; setMode('image'); render(); };
+      img.src = reader.result;
+    };
+    reader.readAsDataURL(file);
+  });
+
+  els.topText.addEventListener('input', function () { state.top = els.topText.value; render(); });
+  els.bottomText.addEventListener('input', function () { state.bottom = els.bottomText.value; render(); });
+
+  els.download.addEventListener('click', function () {
+    render();
+    els.canvas.toBlob(function (blob) {
+      if (!blob) { els.downloadHint.textContent = 'No se pudo generar el PNG.'; return; }
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement('a');
+      var base = state.mode === 'station' && state.station ? state.station.normalize('NFD').replace(/[^\w]+/g, '-').toLowerCase().replace(/^-+|-+$/g, '') : 'meme';
+      a.href = url; a.download = 'metrordle-meme-' + (base || 'meme') + '.png';
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+      els.downloadHint.textContent = 'Descargado · 1200×1200 PNG.';
+    }, 'image/png');
+  });
+
+  // --- Boot ----------------------------------------------------------------
+  els.topText.value = state.top;
+  els.bottomText.value = state.bottom;
+  els.stationInput.value = state.station;
+  renderLineChips();
+  render();
+  loadSprite().then(render);
+})();
+    </script>
+  </body>
+</html>

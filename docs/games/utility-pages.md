@@ -360,3 +360,22 @@
   Built to catch exactly the kind of data error reported for Metroguessr
   #29. Fully interactive (pan/zoom/search), unlike Metroguessr's locked
   game map.
+
+- **`/meme/`** - an internal meme generator (`noindex`, not linked from any
+  nav; not precached, like `/design/`/`/map/`). Deliberately **self-contained**
+  like the Sopa editor - no `/shared.css`/`/shared.js` and no Firebase; it
+  embeds its own copy of the line table and the `STATION_ICON_SLUGS` map
+  (mirroring `shared.js`) and fetches `/station-icons.svg` once for the
+  pictograms, so its CSP has no gstatic/googleapis. Everything renders on a
+  single **1200×1200 `<canvas>`** that is both the live preview and the export.
+  Pick a **station** (a datalist of all iconed stations; a line-color chooser
+  appears when it serves several) for its logo, or **upload an image**; add
+  optional **top/bottom text** in bold Helvetica Neue (white, black outline,
+  auto-shrunk to fit). The station card is the site's `.station` shape - a
+  square with the rounded top-right corner (`border-radius: 0 33% 0 0`), filled
+  with the line color, the pictogram tinted in the line's text color (the
+  sprite symbols are `fill="currentColor"`, so a root `fill` on a standalone
+  SVG recolors them); an uploaded image is cover-fit and clipped to that same
+  shape. **Export** downloads a 1200×1200 PNG via `canvas.toBlob` + an `<a
+  download>` - which is also why it's a repo page, not an artifact (the
+  artifact sandbox blocks downloads). It keeps no state (nothing persisted).

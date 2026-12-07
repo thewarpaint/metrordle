@@ -363,7 +363,9 @@ var STATION_ICON_SLUGS = {
 
   var CANVAS = 1200;
   var CORNER = 0.33;           // rounded top-right radius as a fraction of the side (matches .station)
-  var ICON_FRAC = 0.56;        // pictogram size as a fraction of the square (~.station__icon, trimmed for text)
+  var ICON_FRAC = 0.56;        // pictogram size as a fraction of the square (~.station__icon)
+  var MARGIN = 190;            // white space around the square = the top/bottom caption bands
+  var SQUARE = CANVAS - MARGIN * 2;   // the station/image square, centered in the canvas
 
   // Station name -> [line ids], and line id -> line, from LINES.
   var LINE_BY_ID = {}, STATION_LINES = {};
@@ -436,54 +438,52 @@ var STATION_ICON_SLUGS = {
     ctx.closePath();
   }
 
-  function drawText(text, baseline, anchorY) {
+  // Captions sit on the white page outside the square, so they're plain dark
+  // text (no outline). Shrinks to fit the width and the band height.
+  function drawText(text, cy) {
     text = (text || '').trim();
     if (!text) return;
-    var margin = CANVAS * 0.06, maxW = CANVAS - margin * 2, size = 116;
+    var maxW = CANVAS - 120, size = Math.min(132, MARGIN * 0.72);
     function font() { return 'bold ' + size + 'px "Helvetica Neue", Helvetica, Arial, sans-serif'; }
     ctx.textAlign = 'center';
-    ctx.textBaseline = baseline;
+    ctx.textBaseline = 'middle';
     ctx.font = font();
-    while (size > 34 && ctx.measureText(text).width > maxW) { size -= 4; ctx.font = font(); }
-    ctx.lineJoin = 'round';
-    ctx.lineWidth = Math.max(6, size * 0.15);
-    ctx.strokeStyle = '#000';
-    ctx.fillStyle = '#fff';
-    ctx.strokeText(text, CANVAS / 2, anchorY);
-    ctx.fillText(text, CANVAS / 2, anchorY);
+    while (size > 28 && ctx.measureText(text).width > maxW) { size -= 4; ctx.font = font(); }
+    ctx.fillStyle = '#141d18';
+    ctx.fillText(text, CANVAS / 2, cy);
   }
 
   function render() {
-    var r = CANVAS * CORNER;
+    var x = MARGIN, y = MARGIN, s = SQUARE, r = s * CORNER;
     ctx.fillStyle = '#fff';
-    ctx.fillRect(0, 0, CANVAS, CANVAS);     // white behind the rounded-corner bite
+    ctx.fillRect(0, 0, CANVAS, CANVAS);     // white page; captions go above and below the square
 
     if (state.mode === 'image' && state.image) {
       ctx.save();
-      squarePath(0, 0, CANVAS, CANVAS, r);
+      squarePath(x, y, s, s, r);
       ctx.clip();
       var iw = state.image.naturalWidth, ih = state.image.naturalHeight;
-      var scale = Math.max(CANVAS / iw, CANVAS / ih);   // cover-fit
+      var scale = Math.max(s / iw, s / ih);   // cover-fit the square
       var dw = iw * scale, dh = ih * scale;
-      ctx.drawImage(state.image, (CANVAS - dw) / 2, (CANVAS - dh) / 2, dw, dh);
+      ctx.drawImage(state.image, x + (s - dw) / 2, y + (s - dh) / 2, dw, dh);
       ctx.restore();
     } else {
       var line = LINE_BY_ID[state.lineId] || { color: '#14181a', textColor: '#ffffff' };
-      squarePath(0, 0, CANVAS, CANVAS, r);
+      squarePath(x, y, s, s, r);
       ctx.fillStyle = line.color;
       ctx.fill();
       var slug = STATION_ICON_SLUGS[state.station];
       if (slug) {
         var img = iconImage(slug, line.textColor, render);
         if (img && img._ready) {
-          var size = CANVAS * ICON_FRAC, off = (CANVAS - size) / 2;
-          ctx.drawImage(img, off, off, size, size);
+          var isz = s * ICON_FRAC, off = (s - isz) / 2;
+          ctx.drawImage(img, x + off, y + off, isz, isz);
         }
       }
     }
 
-    drawText(state.top, 'top', CANVAS * 0.05);
-    drawText(state.bottom, 'bottom', CANVAS * 0.95);
+    drawText(state.top, MARGIN / 2);                // caption band above the square
+    drawText(state.bottom, CANVAS - MARGIN / 2);    // caption band below the square
   }
 
   // --- Controls ------------------------------------------------------------

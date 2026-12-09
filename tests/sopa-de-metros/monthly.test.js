@@ -160,6 +160,40 @@ async function main() {
     } finally { await r.context.close(); }
   });
 
+  test("the debug month navigator steps whole months (and is debug-only)", async () => {
+    // Hidden in normal play.
+    let r = await open('/sopa-de-metros/?date=2027-01-15');
+    try {
+      assert.strictEqual(await r.page.locator('#date-debug').evaluate((el) => el.hidden), true, 'nav hidden without debug');
+    } finally { await r.context.close(); }
+
+    r = await open('/sopa-de-metros/?date=2027-01-15&debug=true');
+    try {
+      assert.strictEqual(await r.page.locator('#date-debug').evaluate((el) => el.hidden), false, 'nav shown under ?debug');
+      assert.strictEqual(await r.page.locator('#game-title').textContent(), 'Sopa de metros: enero');
+      // Prev steps a whole month back to December's configured board.
+      await r.page.locator('#date-prev').click();
+      await r.page.waitForTimeout(150);
+      assert.strictEqual(await r.page.locator('#game-title').textContent(), 'Sopa de metros: diciembre', 'prev -> previous month');
+      assert.strictEqual(await r.page.locator('.board').evaluate((el) => el.hidden), false, 'December board shown');
+      assert.strictEqual(await r.page.locator('.cell').count(), 144, 'full grid after nav');
+      // Two months forward from December lands on an unconfigured February -> sin reto.
+      await r.page.locator('#date-next').click();
+      await r.page.waitForTimeout(100);
+      await r.page.locator('#date-next').click();
+      await r.page.waitForTimeout(150);
+      assert.strictEqual(await r.page.locator('#game-title').textContent(), 'Sopa de metros: febrero', 'stepped two months on');
+      assert.strictEqual(await r.page.locator('.board').evaluate((el) => el.hidden), true, 'unconfigured month hides the board');
+      assert.ok((await r.page.locator('#win-notice').textContent()).indexOf('Reto no disponible') !== -1, 'sin-reto notice');
+      // Back to a configured month restores the board.
+      await r.page.locator('#date-prev').click();
+      await r.page.waitForTimeout(150);
+      assert.strictEqual(await r.page.locator('#game-title').textContent(), 'Sopa de metros: enero', 'board returns on a configured month');
+      assert.strictEqual(await r.page.locator('.cell').count(), 144);
+      assert.strictEqual(r.errors.length, 0, 'no page errors: ' + r.errors.join('; '));
+    } finally { await r.context.close(); }
+  });
+
   test("the leaderboard shows the empty state, then prompts for an alias after a solve", async () => {
     const { context, page, errors } = await open('/sopa-de-metros/?date=2026-12-15');
     try {

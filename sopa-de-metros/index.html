@@ -169,6 +169,7 @@
          .toolbar-tools by initToolbar), plus the progress bar, intro
          paragraphs, leaderboard and footer. */
       :root[data-print] .toolbar-tools,
+      :root[data-print] #date-debug,
       :root[data-print] .progress,
       :root[data-print] .dek,
       :root[data-print] #leaderboard,
@@ -413,6 +414,14 @@
         <a class="brand__settings" href="/configurar/" aria-label="Configuración" title="Configuración"></a>
       </div>
 
+      <!-- Debug-only month navigator (shown in ?debug=true). Sopa is monthly,
+           so this steps whole months, not days. -->
+      <div class="date-debug" id="date-debug" hidden>
+        <button type="button" class="btn-secondary btn-secondary--chev" id="date-prev" aria-label="Mes anterior" data-chev="left"></button>
+        <span class="date-debug__label" id="date-debug-label"></span>
+        <button type="button" class="btn-secondary btn-secondary--chev" id="date-next" aria-label="Mes siguiente" data-chev="right"></button>
+      </div>
+
       <div class="sign">
         <div class="sign__head">
           <h1 id="game-title">Sopa de metros</h1>
@@ -622,6 +631,8 @@
         var state = null;
         var els = {};
         var cellEls = [];
+        var navDate = null;       // the debug month-nav's current date (mid-month); null = use getEffectiveToday()
+        var activePuzzle = null;  // the month currently loaded (null on a "sin reto" month)
 
         function $(id) { return document.getElementById(id); }
         function keyOf(r, c) { return r + ',' + c; }
@@ -1292,9 +1303,58 @@
           els.winNotice.hidden = false;
         }
 
+        // Reveal the game chrome showUnavailable() hid (the empty clue/refs
+        // groups re-hide themselves in renderClues/renderRefs). The debug
+        // actions row stays hidden outside debug.
+        function showGameChrome() {
+          [els.board, els.progress, els.pistasGroup, els.respuestasGroup, els.leaderboard, els.refsGroup]
+            .forEach(function (el) { if (el) el.hidden = false; });
+          els.intro.forEach(function (el) { el.hidden = false; });
+          if (els.actions) els.actions.hidden = !MetroShared.isDebugMode();
+        }
+
         // Newest 'YYYY-MM' key with a config ('YYYY-MM' sorts chronologically).
         function latestConfiguredMonth() {
           return Object.keys(MONTHLY_PUZZLES).sort().pop();
+        }
+
+        // 'YYYY-MM' -> a local Date at mid-month (day 15 dodges month-length edges).
+        function monthKeyToDate(monthKey) {
+          return new Date(Number(monthKey.slice(0, 4)), Number(monthKey.slice(5, 7)) - 1, 15);
+        }
+        // The month to show: the nav's own date if set, else ?date=/real today.
+        function activeMonthKey() {
+          return MetroShared.getDateKey(navDate || MetroShared.getEffectiveToday()).slice(0, 7);
+        }
+
+        function renderMonthNavLabel(monthKey) {
+          if (!els.dateDebugLabel) return;
+          els.dateDebugLabel.textContent = monthName(monthKey) + ' ' + monthKey.slice(0, 4);
+        }
+
+        // Load one month's board (or its "sin reto" state). Re-runnable, so the
+        // debug month-nav can step between months without a reload.
+        function loadMonth(monthKey) {
+          var puzzle = MONTHLY_PUZZLES[monthKey];
+          els.title.textContent = 'Sopa de metros: ' + monthName(monthKey);
+          renderMonthNavLabel(monthKey);
+          if (!puzzle || !locateWords(puzzle.grid, puzzle.words)) {
+            activePuzzle = null;
+            showUnavailable();
+            return;
+          }
+          activePuzzle = puzzle;
+          showGameChrome();
+          newGame(puzzle, monthKey, 'metrordle-sopa:' + monthKey);
+        }
+
+        // Debug month-nav: step whole months (handles year wraparound), then
+        // reload that month. navDate takes priority over ?date=, like the
+        // daily games' own date-nav.
+        function shiftMonth(delta) {
+          var d = navDate || MetroShared.getEffectiveToday();
+          navDate = new Date(d.getFullYear(), d.getMonth() + delta, 15);
+          loadMonth(activeMonthKey());
         }
 
         function init() {
@@ -1323,30 +1383,11 @@
             sign: document.querySelector('.sign'),
             progressTrack: document.querySelector('.progress__track'),
             fx: $('celebration-fx'),
+            dateDebug: $('date-debug'),
+            datePrevBtn: $('date-prev'),
+            dateNextBtn: $('date-next'),
+            dateDebugLabel: $('date-debug-label'),
           };
-
-          // Monthly challenge: the puzzle is keyed by calendar month, the
-          // same for everyone, and its progress persists for that month.
-          var dateKey = MetroShared.getDateKey(MetroShared.getEffectiveToday());
-          var monthKey = dateKey.slice(0, 7); // 'YYYY-MM'
-          var puzzle = MONTHLY_PUZZLES[monthKey];
-
-          // Debug always shows a board: an unconfigured month falls back to
-          // the newest configured one so the game stays exercisable.
-          if ((!puzzle || !locateWords(puzzle.grid, puzzle.words)) && MetroShared.isDebugMode()) {
-            var fallback = latestConfiguredMonth();
-            if (fallback) { monthKey = fallback; puzzle = MONTHLY_PUZZLES[monthKey]; }
-          }
-
-          els.title.textContent = 'Sopa de metros: ' + monthName(monthKey);
-
-          // No config (or a grid missing a word) -> nothing to play this month.
-          if (!puzzle || !locateWords(puzzle.grid, puzzle.words)) {
-            showUnavailable();
-            return;
-          }
-
-          var storageKey = 'metrordle-sopa:' + monthKey;
 
           els.grid.addEventListener('click', function (e) {
             var cell = e.target.closest('.cell');
@@ -1354,20 +1395,33 @@
             onCellTap(Number(cell.dataset.r), Number(cell.dataset.c));
           });
 
-          // Debug-only (.actions is hidden otherwise): "Nueva sopa" replays the
-          // month (clearing progress, overriding the solve-once lock);
-          // "Completar reto" solves it instantly to check the win state.
+          // Debug-only: the month navigator plus the "Nueva sopa" (replay the
+          // loaded month, clearing progress) and "Completar reto" (solve it
+          // instantly) buttons - both of which follow the navigated month.
           if (MetroShared.isDebugMode()) {
+            els.dateDebug.hidden = false;
+            els.datePrevBtn.addEventListener('click', function () { shiftMonth(-1); });
+            els.dateNextBtn.addEventListener('click', function () { shiftMonth(1); });
             els.restartBtn.addEventListener('click', function () {
-              try { localStorage.removeItem(storageKey); } catch (e) {}
-              newGame(puzzle, monthKey, storageKey);
+              if (!activePuzzle) return;
+              try { localStorage.removeItem(state.persistKey); } catch (e) {}
+              newGame(activePuzzle, state.monthKey, state.persistKey);
             });
             els.solveBtn.addEventListener('click', solveAll);
           } else if (els.actions) {
             els.actions.hidden = true;
           }
 
-          newGame(puzzle, monthKey, storageKey);
+          // Monthly challenge: keyed by calendar month. Under ?debug, an
+          // unconfigured active month falls back to the newest configured one
+          // so the game stays exercisable (the nav then steps from there).
+          var monthKey = activeMonthKey();
+          if (!(MONTHLY_PUZZLES[monthKey] && locateWords(MONTHLY_PUZZLES[monthKey].grid, MONTHLY_PUZZLES[monthKey].words))
+              && MetroShared.isDebugMode()) {
+            var fallback = latestConfiguredMonth();
+            if (fallback) { navDate = monthKeyToDate(fallback); monthKey = fallback; }
+          }
+          loadMonth(monthKey);
         }
 
         init();

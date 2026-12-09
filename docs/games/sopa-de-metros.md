@@ -68,6 +68,17 @@
   word found and runs the win flow (banner + celebration) so the completed
   state and animation can be checked without playing.
 
+  A third **debug-only** control, the `#date-debug` navigator above the sign
+  (the shared `.date-debug`/`.btn-secondary--chev` markup the daily games use),
+  steps the board between months. Because Sopa is monthly, its chevrons move a
+  whole **month** at a time (not a day): `shiftMonth(±1)` sets a mid-month
+  `navDate` - which takes priority over `?date=`/real today, like the daily
+  games' `debugDate` - and `loadMonth()` re-resolves that month's config
+  without a reload, showing its board or its "sin reto" state (so an
+  unconfigured month previews as "Reto no disponible", no fallback once you're
+  navigating). "Nueva sopa"/"Completar reto" follow the navigated month. The
+  label reads the month name + year.
+
 ## Clues, meanings & references
 
   The player sees only the clues (a numbered `.clues` list), never the

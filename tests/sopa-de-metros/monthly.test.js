@@ -55,6 +55,7 @@ async function main() {
     const { context, page, errors } = await open('/sopa-de-metros/?date=2026-12-15');
     try {
       assert.strictEqual(await page.locator('#game-title').textContent(), 'Sopa de metros: diciembre');
+      assert.strictEqual(await page.locator('#sign-sub').textContent(), 'Topónimos del náhuatl', 'subtitle from the month config');
       assert.strictEqual(await page.locator('.cell').count(), 144, 'a 12x12 grid');
       assert.strictEqual(await page.locator('#clues .clue').count(), 10, 'all 10 clues in Pistas');
       assert.strictEqual(await page.locator('.board').evaluate((el) => el.hidden), false, 'board visible');
@@ -171,10 +172,12 @@ async function main() {
     try {
       assert.strictEqual(await r.page.locator('#date-debug').evaluate((el) => el.hidden), false, 'nav shown under ?debug');
       assert.strictEqual(await r.page.locator('#game-title').textContent(), 'Sopa de metros: enero');
+      assert.strictEqual(await r.page.locator('#sign-sub').textContent(), 'Personajes de la historia de México', 'enero subtitle from config');
       // Prev steps a whole month back to December's configured board.
       await r.page.locator('#date-prev').click();
       await r.page.waitForTimeout(150);
       assert.strictEqual(await r.page.locator('#game-title').textContent(), 'Sopa de metros: diciembre', 'prev -> previous month');
+      assert.strictEqual(await r.page.locator('#sign-sub').textContent(), 'Topónimos del náhuatl', 'subtitle follows the navigated month');
       assert.strictEqual(await r.page.locator('.board').evaluate((el) => el.hidden), false, 'December board shown');
       assert.strictEqual(await r.page.locator('.cell').count(), 144, 'full grid after nav');
       // Two months forward from December lands on an unconfigured February -> sin reto.

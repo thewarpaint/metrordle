@@ -77,7 +77,7 @@
   without a reload, showing its board or its "sin reto" state (so an
   unconfigured month previews as "Reto no disponible", no fallback once you're
   navigating). "Nueva sopa"/"Completar reto" follow the navigated month. The
-  label reads the month name + year, marked `(este mes)` on the real month.
+  label reads the month name + year.
 
 ## Clues, meanings & references
 

@@ -1329,9 +1329,7 @@
 
         function renderMonthNavLabel(monthKey) {
           if (!els.dateDebugLabel) return;
-          var realMonth = MetroShared.getDateKey(new Date()).slice(0, 7);
-          els.dateDebugLabel.textContent =
-            monthName(monthKey) + ' ' + monthKey.slice(0, 4) + (monthKey === realMonth ? ' (este mes)' : '');
+          els.dateDebugLabel.textContent = monthName(monthKey) + ' ' + monthKey.slice(0, 4);
         }
 
         // Load one month's board (or its "sin reto" state). Re-runnable, so the

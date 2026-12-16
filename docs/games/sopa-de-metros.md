@@ -24,6 +24,10 @@
   in the page. Each entry carries:
   - `grid` - a fully **materialized 12×12 letter grid** (12 strings of 12
     chars) with the month's words hidden in it.
+  - `subtitle` - the month's theme, shown under the title in `.sign__sub`
+    (December's is "Topónimos del náhuatl", January's "Personajes de la
+    historia de México"); set per month, so nothing theme-specific is
+    hardcoded in the page.
   - `words` - the stations hidden in that grid (the clue data: `word`,
     `lineIds`, and one or more `senses` of `{ meaning, etym, ref }`; see
     "Clues, meanings & references" below).

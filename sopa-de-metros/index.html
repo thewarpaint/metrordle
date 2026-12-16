@@ -425,7 +425,7 @@
       <div class="sign">
         <div class="sign__head">
           <h1 id="game-title">Sopa de metros</h1>
-          <p class="sign__sub">Topónimos del náhuatl</p>
+          <p class="sign__sub" id="sign-sub"></p>
           <!-- Downloads the committed current-month PDF (see scripts/sopa-pdf.js).
                Hidden in ?print, which is itself the printable view. -->
           <p class="print-link"><a href="/sopa-de-metros.pdf" download="sopa-de-metros.pdf">Versión para imprimir</a></p>
@@ -500,6 +500,7 @@
         // sole source of truth for its month - nothing month-specific is
         // hardcoded below. Per entry:
         //   - grid: materialized 12x12 letter grid; `words` are located in it.
+        //   - subtitle: the month's theme, shown under the title (.sign__sub).
         //   - words: the hidden stations (uppercase, accent-free). Each has
         //     `lineIds` (MetroShared.LINES badges) and one or more senses
         //     { meaning, etym, ref }, `ref` indexing `references`; Culhuacán
@@ -523,6 +524,7 @@
               'MCNBZSMQYPIT',
               'ODPNACAUHLUC',
             ],
+            subtitle: 'Topónimos del náhuatl',
             // Festive December glyphs (otherwise DEFAULT_GLYPHS).
             celebration: { glyphs: ['🎄', '🎁', '⛄', '❄️', '⭐', '🔔'] },
             words: [
@@ -587,6 +589,7 @@
               'CZIMEIEUONOT',
               'UBZERAUSONIP',
             ],
+            subtitle: 'Personajes de la historia de México',
             words: [
               { word: 'CUAUHTEMOC', lineIds: ['1'], senses: [
                 { meaning: '', etym: '', ref: 0 },
@@ -1345,6 +1348,10 @@
           }
           activePuzzle = puzzle;
           showGameChrome();
+          if (els.subtitle) {
+            els.subtitle.textContent = puzzle.subtitle || '';
+            els.subtitle.hidden = !puzzle.subtitle;
+          }
           newGame(puzzle, monthKey, 'metrordle-sopa:' + monthKey);
         }
 
@@ -1373,6 +1380,7 @@
             progressCount: $('progress-count'),
             progressFill: $('progress-fill'),
             winNotice: $('win-notice'),
+            subtitle: $('sign-sub'),
             restartBtn: $('restart-btn'),
             solveBtn: $('solve-btn'),
             actions: document.querySelector('.actions'),

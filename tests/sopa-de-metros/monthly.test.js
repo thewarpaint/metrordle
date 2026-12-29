@@ -100,7 +100,9 @@ async function main() {
   });
 
   test("January's clue model: era badges and hints in Pistas; names + citations revealed only once solved", async () => {
-    const { context, page, errors } = await open('/sopa-de-metros/?date=2027-01-15');
+    // January ships `disabled` until its clues are finalized, so its board
+    // only renders under ?debug - which is where this exercises the model.
+    const { context, page, errors } = await open('/sopa-de-metros/?date=2027-01-15&debug=true');
     try {
       assert.strictEqual(await page.locator('#sign-sub').textContent(), 'Personajes de la historia de México', 'January subtitle');
       assert.strictEqual(await page.locator('#clues .clue').count(), 10, '10 clues in Pistas');
@@ -128,6 +130,23 @@ async function main() {
     } finally {
       await context.close();
     }
+  });
+
+  test("a `disabled` month hides the board for players but still previews under ?debug", async () => {
+    // January is configured but ships `disabled: true` until its clues are
+    // finalized. Update/remove this test when January goes live (disabled off).
+    let r = await open('/sopa-de-metros/?date=2027-01-15');
+    try {
+      assert.strictEqual(await r.page.locator('.board').evaluate((el) => el.hidden), true, 'board hidden for players');
+      assert.ok((await r.page.locator('#win-notice').textContent()).indexOf('Reto no disponible') !== -1, 'sin-reto notice');
+    } finally { await r.context.close(); }
+
+    r = await open('/sopa-de-metros/?date=2027-01-15&debug=true');
+    try {
+      assert.strictEqual(await r.page.locator('.board').evaluate((el) => el.hidden), false, 'board shown under ?debug');
+      assert.strictEqual(await r.page.locator('.cell').count(), 144, 'a full grid under ?debug');
+      assert.strictEqual(await r.page.locator('#game-title').textContent(), 'Sopa de metros: enero');
+    } finally { await r.context.close(); }
   });
 
   test("a solved month stays locked on reload (no replay without debug)", async () => {

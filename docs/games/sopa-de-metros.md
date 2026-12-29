@@ -41,6 +41,11 @@
   - `celebration.glyphs` *(optional)* - the win-burst emoji for the month
     (December's are festive: 🎄 🎁 ⛄ ❄️ ⭐ 🔔); omit it to fall back to the
     page-level `DEFAULT_GLYPHS` (a neutral 🎉 ✨ 🎊 🚇 ⭐ set).
+  - `disabled` *(optional)* - `true` holds a configured month back: players
+    get the "sin reto" state even though its grid/words exist, until the clues
+    are finalized (`isMonthReady()`). It still previews under `?debug`, so the
+    board and answers can be checked before it goes live; remove the line (or
+    set it `false`) to release the month.
 
   The active month is `getDateKey(getEffectiveToday())`'s `YYYY-MM` prefix (so
   `?date=` still previews other months), and the `<h1>` title derives from it
@@ -48,12 +53,13 @@
   drop a new entry into `MONTHLY_PUZZLES`** with its own grid, words and
   references.
   - A month **with no entry** (or whose grid/words are missing or a word
-    isn't present) renders the **"sin reto" state**: the board, progress,
-    clue lists, actions, subtitle and intro paragraphs are hidden and a
-    `.notice--info` ("Reto no disponible") says the challenge isn't ready yet.
-    **Under `?debug=true` the game is always shown** - an unconfigured active
-    month falls back to the newest configured month (`latestConfiguredMonth()`)
-    so the board can still be exercised.
+    isn't present, or that is marked `disabled`) renders the **"sin reto"
+    state**: the board, progress, clue lists, actions, subtitle and intro
+    paragraphs are hidden and a `.notice--info` ("Reto no disponible") says the
+    challenge isn't ready yet. **Under `?debug=true` the game is always shown**
+    - a disabled month previews directly, and an unconfigured active month
+    falls back to the newest configured month (`latestConfiguredMonth()`) so
+    the board can still be exercised.
   - The month's stations are **located in its grid at load**
     (`locateWords(grid, words)`/`findWord()` scan the 8 directions), returning
     each word's cells in config order - this drives the found-cell shade

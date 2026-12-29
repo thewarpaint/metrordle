@@ -541,6 +541,9 @@
         //     name, and a few have no clue text at all (just line + era badges).
         //   - references: source per [n] citation; the array index IS the [n].
         //   - celebration.glyphs (optional): win-burst emoji, else DEFAULT_GLYPHS.
+        //   - disabled (optional): true holds the month back - players see the
+        //     "sin reto" state even though it's configured, until the clues are
+        //     finalized. It still previews under ?debug. Remove to go live.
         // A month with no entry (or a grid missing a word) shows "sin reto".
         var MONTHLY_PUZZLES = {
           '2026-12': {
@@ -626,6 +629,10 @@
             ],
             subtitle: 'Personajes de la historia de México',
             intro: 'Encuentra 10 estaciones del Metro en la cuadrícula, nombradas por personajes de la historia de México. Cada pista muestra la etapa histórica, la línea y, cuando la hay, una descripción.',
+            // Not live yet: players see the "sin reto" state until the clues
+            // are finalized. Remove this line (or set false) to go live.
+            // Previewable under ?debug meanwhile.
+            disabled: true,
             words: [
               { word: 'CUAUHTEMOC', lineIds: ['1'], era: 'Conquista', senses: [] },
               { word: 'HIDALGO', lineIds: ['2', '3'], era: 'Independencia', senses: [] },
@@ -1380,6 +1387,15 @@
           return Object.keys(MONTHLY_PUZZLES).sort().pop();
         }
 
+        // A month is ready to play when it has a valid config and isn't marked
+        // `disabled`. A disabled month (clues not finalized yet) shows the "sin
+        // reto" state for players, but still previews under ?debug so its
+        // board and answers can be checked before it goes live.
+        function isMonthReady(puzzle) {
+          if (!puzzle || !locateWords(puzzle.grid, puzzle.words)) return false;
+          return !puzzle.disabled || MetroShared.isDebugMode();
+        }
+
         // 'YYYY-MM' -> a local Date at mid-month (day 15 dodges month-length edges).
         function monthKeyToDate(monthKey) {
           return new Date(Number(monthKey.slice(0, 4)), Number(monthKey.slice(5, 7)) - 1, 15);
@@ -1400,7 +1416,7 @@
           var puzzle = MONTHLY_PUZZLES[monthKey];
           els.title.textContent = 'Sopa de metros: ' + monthName(monthKey);
           renderMonthNavLabel(monthKey);
-          if (!puzzle || !locateWords(puzzle.grid, puzzle.words)) {
+          if (!isMonthReady(puzzle)) {
             activePuzzle = null;
             showUnavailable();
             return;
@@ -1485,11 +1501,11 @@
           }
 
           // Monthly challenge: keyed by calendar month. Under ?debug, an
-          // unconfigured active month falls back to the newest configured one
-          // so the game stays exercisable (the nav then steps from there).
+          // active month that isn't ready (unconfigured, or disabled) falls
+          // back to the newest configured one so the game stays exercisable
+          // (the nav then steps from there).
           var monthKey = activeMonthKey();
-          if (!(MONTHLY_PUZZLES[monthKey] && locateWords(MONTHLY_PUZZLES[monthKey].grid, MONTHLY_PUZZLES[monthKey].words))
-              && MetroShared.isDebugMode()) {
+          if (!isMonthReady(MONTHLY_PUZZLES[monthKey]) && MetroShared.isDebugMode()) {
             var fallback = latestConfiguredMonth();
             if (fallback) { navDate = monthKeyToDate(fallback); monthKey = fallback; }
           }

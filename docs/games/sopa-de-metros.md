@@ -28,11 +28,16 @@
     (December's is "Topónimos del náhuatl", January's "Personajes de la
     historia de México"); set per month, so nothing theme-specific is
     hardcoded in the page.
-  - `words` - the stations hidden in that grid (the clue data: `word`,
-    `lineIds`, and one or more `senses` of `{ meaning, etym, ref }`; see
-    "Clues, meanings & references" below).
-  - `references` - the authoritative sources for this month's stations, keyed
-    by the `ref` index each sense cites (see below).
+  - `intro` - the first intro paragraph (`.sign-intro` `.dek`), describing
+    this month's clue nature (December: toponym meanings; January: historical
+    figures). The second `.dek` (how-to-play) is shared across months. Set per
+    month like `subtitle`, so the clue-nature copy isn't hardcoded.
+  - `words` - the answers hidden in that grid (the clue data: the uppercase,
+    accent-free `word`, its `lineIds`, and optionally an `era` (a gray badge -
+    a stage of Mexican history), a full `name`, and `senses`; see "Clues,
+    meanings & references" below).
+  - `references` - the authoritative sources for this month's answers, keyed
+    by the index each sense's `refs` array cites (see below).
   - `celebration.glyphs` *(optional)* - the win-burst emoji for the month
     (December's are festive: 🎄 🎁 ⛄ ❄️ ⭐ 🔔); omit it to fall back to the
     page-level `DEFAULT_GLYPHS` (a neutral 🎉 ✨ 🎊 🚇 ⭐ set).
@@ -87,22 +92,28 @@
 
   The player sees only the clues (a numbered `.clues` list), never the
   words; each clue is led by `.line-bar__badge--sm` roundel(s) (colored from
-  `MetroShared.LINES`, wrapped in `.clue__lines`). Each station carries one
-  or more **senses** (`{meaning, etym, ref}`); a Pistas clue shows the
-  meaning(s) joined with "o" (Culhuacán has **two** attested readings -
-  "cerro torcido" / "lugar de los que veneran a Coltzin"), on a flex row so
-  a wrapped clue stays in its text column. Clues sit in two numbered, headed
-  lists (`buildClueItem()`/`renderClues()`): "Pistas" (unfound, original
-  order) and "Respuestas" (solved, in `state.foundOrder` order), each group
-  hidden while empty. A **solved** station in Respuestas shows **all** its
-  lines, the revealed word, each sense's meaning with a `[n]` **citation
-  marker**, and a muted **etymology** breakdown line. A "Referencias" list at
-  the page bottom (`renderRefs()`) links the full authoritative source per
-  `[n]` from the month's own `references` array (mostly the Gran Diccionario
-  Náhuatl, IIB-UNAM; the array index IS the `[n]`). Citations, etymology
-  and the Referencias list are rendered **only for solved stations**, so a
-  reference URL (which carries the station name) never reveals an unfound
-  word.
+  `MetroShared.LINES`, wrapped in `.clue__lines`). A word may also carry an
+  **era** - a stage of Mexican history - rendered as a neutral gray
+  **`.clue__era`** badge (the paper-well/ink-soft pill from `/design`'s badge
+  language), shown in both lists since it's a category, not the answer.
+  Each word carries **zero or more senses** (`{meaning, etym?, refs?}`): a
+  Pistas clue shows the hint(s) joined with "o" (Culhuacán has **two**
+  attested readings; some January people have **no** hint - just the line +
+  era badges), on a flex row so a wrapped clue stays in its text column.
+  Clues sit in two numbered, headed lists (`buildClueItem()`/`renderClues()`):
+  "Pistas" (unfound, original order) and "Respuestas" (solved, in
+  `state.foundOrder` order), each group hidden while empty. A **solved** word
+  in Respuestas shows **all** its lines, the revealed word + era, then - where
+  present - its full **`name`** (`.clue__name`, December's toponyms have none;
+  January's people do) **before** the hint, then each sense's meaning with its
+  `[n]` **citation marker(s)** (`refs` is an array, so one hint can cite
+  several sources - Eugenia has two) and, where present, a muted **etymology**
+  breakdown line. A "Referencias" list at the page bottom (`renderRefs()`)
+  links the full authoritative source per `[n]` from the month's own
+  `references` array (the array index IS the `[n]`). The **name, citations,
+  etymology and the Referencias list are rendered only for solved words**, so
+  neither the full name nor a reference URL (both carry the answer) ever
+  reveals an unfound word.
 
 ## Interaction, coloring & celebration
 

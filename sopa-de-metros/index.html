@@ -299,10 +299,37 @@
         text-transform: uppercase;
       }
 
-      /* Respuestas rows: lines + station name, then each sense (meaning +
-         its [n] citation) and a muted etymology line under it. */
+      /* Gray category badge: the stage of Mexican history a clue belongs to.
+         A neutral pill (see /design's badge language) - distinct from the
+         line roundels, which carry color. Wraps within its own box so a long
+         era ("Segunda intervención francesa") never pushes the row wider. */
+      .clue__era {
+        display: inline-block;
+        max-width: 100%;
+        background: var(--paper-well);
+        color: var(--ink-soft);
+        border-radius: 0.5rem;
+        padding: 0.05rem 0.45rem;
+        margin-right: 0.4rem;
+        font-size: 0.64rem;
+        font-weight: 700;
+        letter-spacing: 0.02em;
+        vertical-align: baseline;
+      }
+
+      /* Respuestas rows: lines + revealed word + era, the full name (where
+         present), then each sense (meaning + [n] citation) and a muted
+         etymology line under it. */
       .clue__answer-head {
         margin-bottom: 0.3rem;
+      }
+
+      /* The full name of a solved answer, shown before its clue (resolved
+         section only, so it never gives away an unfound word). */
+      .clue__name {
+        color: var(--ink);
+        font-weight: 700;
+        margin: 0 0 0.2rem;
       }
 
       .clue__sense {
@@ -429,7 +456,7 @@
           <!-- Downloads the committed current-month PDF (see scripts/sopa-pdf.js).
                Hidden in ?print, which is itself the printable view. -->
           <p class="print-link"><a href="/sopa-de-metros.pdf" download="sopa-de-metros.pdf">Versión para imprimir</a></p>
-          <p class="dek">Encuentra 10 estaciones del Metro en la cuadrícula. Para cada estación la pista es el significado de un topónimo de origen náhuatl y la línea en la que se encuentra.</p>
+          <p class="dek" id="sign-intro"></p>
           <p class="dek">Toca una letra y continúa tocando casillas adyacentes en la misma dirección para seleccionar una palabra. Están ocultas en sentido horizontal, vertical o diagonal. Una letra puede ser compartida por más de una palabra.</p>
           <div id="win-notice" hidden></div>
           <div class="progress">
@@ -501,10 +528,17 @@
         // hardcoded below. Per entry:
         //   - grid: materialized 12x12 letter grid; `words` are located in it.
         //   - subtitle: the month's theme, shown under the title (.sign__sub).
-        //   - words: the hidden stations (uppercase, accent-free). Each has
-        //     `lineIds` (MetroShared.LINES badges) and one or more senses
-        //     { meaning, etym, ref }, `ref` indexing `references`; Culhuacán
-        //     shows why a station can carry more than one.
+        //   - intro: the first intro paragraph (.dek), describing this month's
+        //     clue nature (toponyms vs. people); the how-to-play dek is shared.
+        //   - words: the hidden answers (the uppercase, accent-free grid word).
+        //     Each has `lineIds` (MetroShared.LINES badges) and optionally:
+        //     `era` (a gray badge - a stage of Mexican history), `name` (the
+        //     full name, shown in Respuestas before the clue so it never gives
+        //     away an unfound word), and `senses` - 0+ clue lines
+        //     { meaning, etym?, refs? }, `refs` an array of indices into
+        //     `references`. December's toponyms carry a meaning + etymology per
+        //     sense (Culhuacán has two); January's people carry a hint + full
+        //     name, and a few have no clue text at all (just line + era badges).
         //   - references: source per [n] citation; the array index IS the [n].
         //   - celebration.glyphs (optional): win-burst emoji, else DEFAULT_GLYPHS.
         // A month with no entry (or a grid missing a word) shows "sin reto".
@@ -525,39 +559,40 @@
               'ODPNACAUHLUC',
             ],
             subtitle: 'Topónimos del náhuatl',
+            intro: 'Encuentra 10 estaciones del Metro en la cuadrícula. Para cada estación la pista es el significado de un topónimo de origen náhuatl y la línea en la que se encuentra.',
             // Festive December glyphs (otherwise DEFAULT_GLYPHS).
             celebration: { glyphs: ['🎄', '🎁', '⛄', '❄️', '⭐', '🔔'] },
             words: [
               { word: 'ACULCO', lineIds: ['8'], senses: [
-                { meaning: '"En el agua torcida"', etym: 'atl "agua" + coltic "torcido" + -co "lugar"', ref: 0 },
+                { meaning: '"En el agua torcida"', etym: 'atl "agua" + coltic "torcido" + -co "lugar"', refs: [0] },
               ] },
               { word: 'COYOACAN', lineIds: ['3'], senses: [
-                { meaning: '"Lugar de coyotes"', etym: 'cóyotl "coyote" + -hua "posesivo" + -can "locativo"', ref: 1 },
+                { meaning: '"Lugar de coyotes"', etym: 'cóyotl "coyote" + -hua "posesivo" + -can "locativo"', refs: [1] },
               ] },
               { word: 'CULHUACAN', lineIds: ['12'], senses: [
-                { meaning: '"Cerro torcido"', etym: 'cóltic "cosa torcida, curva" (de colihui "torcerse") + -can "lugar"', ref: 2 },
-                { meaning: '"Lugar de los que veneran a Coltzin"', etym: 'Coltzin "Coltzin, Dios Torcido"; -hua "posesivo" y -can "locativo"', ref: 3 },
+                { meaning: '"Cerro torcido"', etym: 'cóltic "cosa torcida, curva" (de colihui "torcerse") + -can "lugar"', refs: [2] },
+                { meaning: '"Lugar de los que veneran a Coltzin"', etym: 'Coltzin "Coltzin, Dios Torcido"; -hua "posesivo" y -can "locativo"', refs: [3] },
               ] },
               { word: 'MIXCOAC', lineIds: ['7', '12'], senses: [
-                { meaning: '"Lugar de la serpiente de nubes"', etym: 'mixtli "nube" + coatl "serpiente" + -c "lugar"', ref: 4 },
+                { meaning: '"Lugar de la serpiente de nubes"', etym: 'mixtli "nube" + coatl "serpiente" + -c "lugar"', refs: [4] },
               ] },
               { word: 'MIXIUHCA', lineIds: ['9'], senses: [
-                { meaning: '"Lugar del parto"', etym: 'mixihui "parir, dar a luz" + -can "lugar"', ref: 5 },
+                { meaning: '"Lugar del parto"', etym: 'mixihui "parir, dar a luz" + -can "lugar"', refs: [5] },
               ] },
               { word: 'PANTITLAN', lineIds: ['1', '5', '9', 'A'], senses: [
-                { meaning: '"Entre las banderas"', etym: 'pantli "bandera" + -tlan "lugar de, entre"', ref: 6 },
+                { meaning: '"Entre las banderas"', etym: 'pantli "bandera" + -tlan "lugar de, entre"', refs: [6] },
               ] },
               { word: 'POPOTLA', lineIds: ['2'], senses: [
-                { meaning: '"Donde abundan los popotes"', etym: 'popotl "popote (planta para escobas)" + -tlan "lugar de"', ref: 7 },
+                { meaning: '"Donde abundan los popotes"', etym: 'popotl "popote (planta para escobas)" + -tlan "lugar de"', refs: [7] },
               ] },
               { word: 'TACUBA', lineIds: ['2', '7'], senses: [
-                { meaning: 'Del náhuatl Tlacopan, "sobre las varas"', etym: 'tlacotl "vara" + -pan "sobre, en"', ref: 8 },
+                { meaning: 'Del náhuatl Tlacopan, "sobre las varas"', etym: 'tlacotl "vara" + -pan "sobre, en"', refs: [8] },
               ] },
               { word: 'TLATELOLCO', lineIds: ['3'], senses: [
-                { meaning: '"En el montículo de tierra"', etym: 'tlatelli "montículo de tierra" + -co "lugar"', ref: 9 },
+                { meaning: '"En el montículo de tierra"', etym: 'tlatelli "montículo de tierra" + -co "lugar"', refs: [9] },
               ] },
               { word: 'ZAPOTITLAN', lineIds: ['12'], senses: [
-                { meaning: '"Donde abundan los zapotes"', etym: 'tzapotl "zapote" + -titlan "entre, junto a"', ref: 10 },
+                { meaning: '"Donde abundan los zapotes"', etym: 'tzapotl "zapote" + -titlan "entre, junto a"', refs: [10] },
               ] },
             ],
             references: [
@@ -590,40 +625,40 @@
               'UBZERAUSONIP',
             ],
             subtitle: 'Personajes de la historia de México',
+            intro: 'Encuentra 10 estaciones del Metro en la cuadrícula, nombradas por personajes de la historia de México. Cada pista muestra la etapa histórica, la línea y, cuando la hay, una descripción.',
             words: [
-              { word: 'CUAUHTEMOC', lineIds: ['1'], senses: [
-                { meaning: '', etym: '', ref: 0 },
+              { word: 'CUAUHTEMOC', lineIds: ['1'], era: 'Conquista', senses: [] },
+              { word: 'HIDALGO', lineIds: ['2', '3'], era: 'Independencia', senses: [] },
+              { word: 'EUGENIA', lineIds: ['3'], era: 'México moderno', name: 'Eugenia Ojeda de Castelló', senses: [
+                { meaning: 'Mujer destacada por su labor filantrópica, dueña original de la Quinta nombrada en su honor. Nombre.', refs: [0, 1] },
               ] },
-              { word: 'HIDALGO', lineIds: ['2', '3'], senses: [
-                { meaning: '', etym: '', ref: 0 },
+              { word: 'ISABEL', lineIds: ['1'], era: 'Conquista', name: 'Isabel I, Isabel la Católica', senses: [
+                { meaning: 'Reina de España que financió el primer viaje de Cristóbal Colón al Nuevo Mundo. Nombre.', refs: [2] },
               ] },
-              { word: 'EUGENIA', lineIds: ['3'], senses: [
-                { meaning: '', etym: '', ref: 0 },
+              { word: 'MOLINA', lineIds: ['5'], era: 'México moderno', name: 'Eduardo Molina', senses: [
+                { meaning: 'Ingeniero de la UNAM que dirigió el proyecto para desviar el río Lerma en 1956. Apellido paterno.', refs: [3] },
               ] },
-              { word: 'ISABEL', lineIds: ['1'], senses: [
-                { meaning: '', etym: '', ref: 0 },
+              { word: 'MUZQUIZ', lineIds: ['B'], era: 'Independencia', name: 'José Ventura Melchor Siriaco de Eça-y-Múzquiz de Arrieta', senses: [
+                { meaning: 'Soldado y político que se convirtió en el quinto presidente de México en 1832. Parte del apellido paterno.', refs: [4] },
               ] },
-              { word: 'MOLINA', lineIds: ['5'], senses: [
-                { meaning: '', etym: '', ref: 0 },
+              { word: 'PINOSUAREZ', lineIds: ['1', '2'], senses: [] },
+              { word: 'ZARAGOZA', lineIds: ['1'], era: 'Segunda intervención francesa', name: 'Ignacio Zaragoza Seguín', senses: [
+                { meaning: 'General reconocido como el héroe de la batalla de Puebla. “Las armas nacionales se han cubierto de gloria.”' },
               ] },
-              { word: 'MUZQUIZ', lineIds: ['B'], senses: [
-                { meaning: '', etym: '', ref: 0 },
+              { word: 'SERVANDO', lineIds: ['4'], era: 'Independencia', name: 'José Servando Teresa de Mier y Noriega y Guerra', senses: [
+                { meaning: 'Fraile dominico, autor de numerosos tratados sobre filosofía política en el contexto de la Independencia de la Nueva España.' },
               ] },
-              { word: 'PINOSUAREZ', lineIds: ['1', '2'], senses: [
-                { meaning: '', etym: '', ref: 0 },
-              ] },
-              { word: 'ZARAGOZA', lineIds: ['1'], senses: [
-                { meaning: '', etym: '', ref: 0 },
-              ] },
-              { word: 'SERVANDO', lineIds: ['4'], senses: [
-                { meaning: '', etym: '', ref: 0 },
-              ] },
-              { word: 'TEZOZOMOC', lineIds: ['6'], senses: [
-                { meaning: '', etym: '', ref: 0 },
+              { word: 'TEZOZOMOC', lineIds: ['6'], era: 'México prehispánico', senses: [
+                { meaning: '“Señor quiebrapiedras”. Tlatoani de los tepanecas de Azcapotzalco.' },
               ] },
             ],
-            // TODO: rellena meaning/etym/ref de cada sentido y añade las referencias citadas.
-            references: [],
+            references: [
+              { label: 'Metro CDMX — Eugenia (Línea 3)', url: 'https://metro.cdmx.gob.mx/la-red/linea-3/eugenia' },
+              { label: 'CDMX — Metro Eugenia', url: 'https://mexicocity.cdmx.gob.mx/venues/metro-eugenia/' },
+              { label: 'CDMX — Metro Isabel la Católica', url: 'https://mexicocity.cdmx.gob.mx/venues/metro-isabel-la-catolica/' },
+              { label: 'CDMX — Metro Eduardo Molina', url: 'https://mexicocity.cdmx.gob.mx/venues/metro-eduardo-molina/' },
+              { label: 'CDMX — Metro Múzquiz', url: 'https://mexicocity.cdmx.gob.mx/venues/metro-muzquiz/' },
+            ],
           },
         };
 
@@ -766,13 +801,24 @@
           renderRefs();
         }
 
+        // A gray era badge (a stage of Mexican history), or null when a word
+        // has no era. Shown in both lists; it's a category, not the answer.
+        function buildEraBadge(era) {
+          if (!era) return null;
+          var b = document.createElement('span');
+          b.className = 'clue__era';
+          b.textContent = era;
+          return b;
+        }
+
         function buildClueItem(i, found) {
           var entry = state.words[i];
           var li = document.createElement('li');
           li.className = 'clue' + (found ? ' clue--answer' : '');
           if (found) {
-            // Respuestas: the station's lines + name, then each sense
-            // (meaning + its [n] citation) with a muted etymology line.
+            // Respuestas: lines + revealed word + era, then (where present) the
+            // full name, then each sense (meaning + [n] citations) with a muted
+            // etymology line. Name/refs/etym appear only once solved.
             var head = document.createElement('div');
             head.className = 'clue__answer-head';
             head.appendChild(buildLineBadges(entry.lineIds));
@@ -780,7 +826,15 @@
             w.className = 'clue__word';
             w.textContent = entry.word;
             head.appendChild(w);
+            var eraB = buildEraBadge(entry.era);
+            if (eraB) head.appendChild(eraB);
             li.appendChild(head);
+            if (entry.name) {
+              var nm = document.createElement('div');
+              nm.className = 'clue__name';
+              nm.textContent = entry.name;
+              li.appendChild(nm);
+            }
             entry.senses.forEach(function (sense) {
               var row = document.createElement('div');
               row.className = 'clue__sense';
@@ -788,7 +842,7 @@
               mt.className = 'clue__text';
               mt.textContent = sense.meaning;
               row.appendChild(mt);
-              if (typeof sense.ref === 'number') row.appendChild(buildRefMarker(sense.ref));
+              (sense.refs || []).forEach(function (n) { row.appendChild(buildRefMarker(n)); });
               li.appendChild(row);
               if (sense.etym) {
                 var ety = document.createElement('div');
@@ -798,12 +852,15 @@
               }
             });
           } else {
-            // Pistas: one seeded line badge, then the meaning(s) joined -
-            // no citation/etymology here, so an unfound word isn't revealed.
+            // Pistas: one seeded line badge, the era badge, then the hint(s) -
+            // no name/citation/etymology here, so an unfound word isn't revealed.
             li.appendChild(buildLineBadges([entry.lineId]));
             var text = document.createElement('span');
             text.className = 'clue__text';
-            text.textContent = entry.senses.map(function (s) { return s.meaning; }).join(' o ');
+            var eraP = buildEraBadge(entry.era);
+            if (eraP) text.appendChild(eraP);
+            var hint = entry.senses.map(function (s) { return s.meaning; }).filter(Boolean).join(' o ');
+            if (hint) text.appendChild(document.createTextNode(hint));
             li.appendChild(text);
           }
           return li;
@@ -826,7 +883,7 @@
           var shown = {};
           state.foundOrder.forEach(function (i) {
             state.words[i].senses.forEach(function (s) {
-              if (typeof s.ref === 'number') shown[s.ref] = true;
+              (s.refs || []).forEach(function (n) { shown[n] = true; });
             });
           });
           els.refsList.innerHTML = '';
@@ -1255,7 +1312,9 @@
           var words = puzzle.words.map(function (w) {
             return {
               word: w.word,
-              senses: w.senses,
+              era: w.era,
+              name: w.name,
+              senses: w.senses || [],
               lineIds: w.lineIds,
               lineId: w.lineIds[Math.floor(lineRand() * w.lineIds.length)],
             };
@@ -1352,6 +1411,10 @@
             els.subtitle.textContent = puzzle.subtitle || '';
             els.subtitle.hidden = !puzzle.subtitle;
           }
+          if (els.intro1) {
+            els.intro1.textContent = puzzle.intro || '';
+            els.intro1.hidden = !puzzle.intro;
+          }
           newGame(puzzle, monthKey, 'metrordle-sopa:' + monthKey);
         }
 
@@ -1381,6 +1444,7 @@
             progressFill: $('progress-fill'),
             winNotice: $('win-notice'),
             subtitle: $('sign-sub'),
+            intro1: $('sign-intro'),
             restartBtn: $('restart-btn'),
             solveBtn: $('solve-btn'),
             actions: document.querySelector('.actions'),

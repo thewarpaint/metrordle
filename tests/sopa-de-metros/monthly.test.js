@@ -36,6 +36,29 @@ function solveBoard() {
   return missing;
 }
 
+// January's board uses a different word set (people, not toponyms); same
+// solver, parameterized by the word list.
+const JAN_WORDS = ['CUAUHTEMOC', 'HIDALGO', 'EUGENIA', 'ISABEL', 'MOLINA', 'MUZQUIZ', 'PINOSUAREZ', 'ZARAGOZA', 'SERVANDO', 'TEZOZOMOC'];
+
+function solveBoardWith(W) {
+  var N = 12, grid = [];
+  for (var r = 0; r < N; r++) { grid.push([]); for (var c = 0; c < N; c++) grid[r].push(null); }
+  document.querySelectorAll('.cell').forEach(function (el) { grid[+el.dataset.r][+el.dataset.c] = el.textContent; });
+  function cellEl(r, c) { return document.querySelector('.cell[data-r="' + r + '"][data-c="' + c + '"]'); }
+  var DIRS = [[0, 1], [1, 0], [1, 1], [1, -1], [0, -1], [-1, 0], [-1, -1], [-1, 1]];
+  function find(w) {
+    for (var r = 0; r < N; r++) for (var c = 0; c < N; c++) for (var d = 0; d < DIRS.length; d++) {
+      var dr = DIRS[d][0], dc = DIRS[d][1], ok = true, p = [];
+      for (var k = 0; k < w.length; k++) { var rr = r + dr * k, cc = c + dc * k; if (rr < 0 || rr >= N || cc < 0 || cc >= N || grid[rr][cc] !== w.charAt(k)) { ok = false; break; } p.push([rr, cc]); }
+      if (ok) return p;
+    }
+    return null;
+  }
+  var missing = [];
+  W.forEach(function (w) { var p = find(w); if (!p) { missing.push(w); return; } p.forEach(function (x) { cellEl(x[0], x[1]).dispatchEvent(new MouseEvent('click', { bubbles: true })); }); });
+  return missing;
+}
+
 async function main() {
   const server = await startServer();
   const browser = await chromium.launch();
@@ -70,6 +93,37 @@ async function main() {
       assert.strictEqual(await page.locator('.print-link a').textContent(), 'Versión para imprimir', 'the link label');
       assert.strictEqual(await page.locator('.print-link a').getAttribute('href'), '/sopa-de-metros.pdf', 'links to the committed PDF');
       assert.strictEqual(await page.locator('.print-link a').getAttribute('download'), 'sopa-de-metros.pdf', 'prompts a download, not an in-tab open');
+      assert.strictEqual(errors.length, 0, 'no page errors: ' + errors.join('; '));
+    } finally {
+      await context.close();
+    }
+  });
+
+  test("January's clue model: era badges and hints in Pistas; names + citations revealed only once solved", async () => {
+    const { context, page, errors } = await open('/sopa-de-metros/?date=2027-01-15');
+    try {
+      assert.strictEqual(await page.locator('#sign-sub').textContent(), 'Personajes de la historia de México', 'January subtitle');
+      assert.strictEqual(await page.locator('#clues .clue').count(), 10, '10 clues in Pistas');
+      // Gray era badges on 9 of 10 (Pino Suárez has none). A full name or a
+      // citation in Pistas would reveal an unfound answer, so neither appears.
+      assert.strictEqual(await page.locator('#clues .clue__era').count(), 9, 'era badges in Pistas');
+      assert.strictEqual(await page.locator('#clues .clue__name').count(), 0, 'no full names in Pistas');
+      assert.strictEqual(await page.locator('#clues .clue__ref').count(), 0, 'no citations in Pistas');
+
+      const missing = await page.evaluate(solveBoardWith, JAN_WORDS);
+      assert.deepStrictEqual(missing, [], 'every January word is locatable in the grid');
+      await page.waitForTimeout(200);
+      assert.strictEqual(await page.locator('#progress-count').textContent(), '10 / 10');
+
+      // Resolved: 6 full names, 9 era badges, 5 [n] citations (Eugenia has 2),
+      // and 5 Referencias listed.
+      assert.strictEqual(await page.locator('#answers .clue__name').count(), 6, 'full names in Respuestas');
+      assert.strictEqual(await page.locator('#answers .clue__era').count(), 9, 'era badges in Respuestas');
+      assert.strictEqual(await page.locator('#answers .clue__ref').count(), 5, 'citation markers');
+      assert.strictEqual(await page.locator('#refs-list li').count(), 5, 'Referencias listed for solved answers');
+      // The full name leads the clue (before the hint) where present.
+      const servando = page.locator('#answers .clue--answer', { hasText: 'SERVANDO' });
+      assert.ok((await servando.locator('.clue__name').textContent()).indexOf('José Servando') === 0, 'full name shown before the hint');
       assert.strictEqual(errors.length, 0, 'no page errors: ' + errors.join('; '));
     } finally {
       await context.close();
